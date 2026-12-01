@@ -49,6 +49,13 @@ process.on('unhandledRejection', (reason) => {
 });
 
 const app = express();
+
+// Event-loop stall monitor (see lib/loopMonitor.js). Public but tag-only.
+const loopMonitor = require('./lib/loopMonitor');
+app.get('/api/health/loop', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(loopMonitor.report());
+});
 const IDX_SERVER = `http://localhost:${PORT}`; // self-reference for internal HTTP calls
 const IDX_PUBLIC = path.join(__dirname, '../idx-search/public');
 
