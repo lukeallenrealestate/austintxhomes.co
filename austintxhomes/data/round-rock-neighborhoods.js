@@ -11,7 +11,7 @@ module.exports = {
   medianPrice: '{{live:sub=Teravista:medianPrice|above the Round Rock median}}',
   // Rentals: enough MLS-listed rentals here for a neighborhood-level asking-rent figure.
   rentScope: 'sub=Teravista;lease=1',
-  homeTypes: 'Single-family on golf course, greenbelt lots, 3–5 bedrooms',
+  homeTypes: 'Single-family on golf course, greenbelt lots, 3 to 5 bedrooms',
   schools: 'Round Rock ISD - Teravista Elementary (on-site), Hopewell Middle, Stony Point High',
   commute: '20 min to Domain, 28 min to downtown Austin, 10 min to Dell HQ',
   vibe: 'Golf course community, master-planned, family-oriented, well-kept amenities',
@@ -29,7 +29,7 @@ module.exports = {
   ],
   faqs: [
   { q: 'What school district is Teravista in?', a: 'Round Rock ISD. Teravista Elementary is located inside the community. Middle school is Hopewell Middle, high school is Stony Point High. Some sections may feed different schools - always verify with the current ISD boundary map before buying.' },
-  { q: 'How much is the HOA in Teravista?', a: 'HOA dues run roughly $90–$130/month depending on the section, covering amenity center access, common area maintenance, and trail upkeep. The Community Association office is at the main amenity center off Teravista Club Drive.' },
+  { q: 'How much is the HOA in Teravista?', a: 'HOA dues run roughly $90 to $130/month depending on the section, covering amenity center access, common area maintenance, and trail upkeep. The Community Association office is at the main amenity center off Teravista Club Drive.' },
   { q: 'Do I need to play golf to live in Teravista?', a: 'No. The golf course is public and operated separately from the HOA - residents get discounted rates but are not required to be members. Most homes near the course have golf course or greenbelt views regardless.' },
   { q: 'What\'s the typical commute from Teravista?', a: 'About 20 minutes to The Domain / Apple campus via I-35 or the 130 toll, 28 minutes to downtown Austin, 10 minutes to Dell HQ in Round Rock. Traffic on I-35 is the main variable - the toll road is much more reliable.' }
   ],
@@ -48,7 +48,7 @@ module.exports = {
   subdivisionName: 'Forest Creek',
   priceRange: '{{live:sub=Forest Creek:p10Price|the entry level}} to {{live:sub=Forest Creek:p90Price|the top of the market}}',
   medianPrice: '{{live:sub=Forest Creek:medianPrice|near the Round Rock median}}',
-  homeTypes: 'Established single-family, many with mature trees, 3–4 bedrooms',
+  homeTypes: 'Established single-family, many with mature trees, 3 to 4 bedrooms',
   schools: 'Round Rock ISD - Forest Creek Elementary, Ridgeview Middle, Cedar Ridge High',
   commute: '18 min to Domain, 25 min to downtown Austin, 8 min to Dell HQ',
   vibe: 'Established community, mature trees, golf course, great schools, long-term residents',
@@ -65,14 +65,14 @@ module.exports = {
   { icon: '💰', label: 'Settled HOA', text: 'Established HOA dues and reserves - no surprise assessments from new infrastructure' }
   ],
   faqs: [
-  { q: 'How old is Forest Creek?', a: 'The first homes were built in the early 1990s around the golf course. The neighborhood was fully built out by the mid-2000s. Most homes are 20–30 years old with some as new as 15 years.' },
+  { q: 'How old is Forest Creek?', a: 'The first homes were built in the early 1990s around the golf course. The neighborhood was fully built out by the mid-2000s. Most homes are 20 to 30 years old with some as new as 15 years.' },
   { q: 'Is Forest Creek in Round Rock ISD?', a: 'Yes. Forest Creek Elementary is the neighborhood school, feeding into Ridgeview Middle and Cedar Ridge High. Cedar Ridge is one of Round Rock ISD\'s top-performing high schools.' },
-  { q: 'Does Forest Creek have HOA fees?', a: 'Yes. HOA dues run about $50–$75/month - significantly lower than newer master-planned communities because the infrastructure is paid off. The HOA maintains common areas and the pool/clubhouse.' },
+  { q: 'Does Forest Creek have HOA fees?', a: 'Yes. HOA dues run about $50 to $75/month - significantly lower than newer master-planned communities because the infrastructure is paid off. The HOA maintains common areas and the pool/clubhouse.' },
   { q: 'How does Forest Creek compare to Teravista?', a: 'Forest Creek is older (established late 90s vs early 2010s) and more affordable. Teravista has more amenity centers and is bigger. Forest Creek has older trees and shorter commutes. Both are in Round Rock ISD but feed different schools.' }
   ],
   buyReasons: [
   { icon: '🌳', heading: 'Mature Landscaping', body: '25+ year-old oaks and established yards. Newer Round Rock neighborhoods have baby trees for 15 more years.' },
-  { icon: '💰', heading: 'Lower HOA', body: '$50–75/month vs $120+ in newer communities. Adds up to thousands in savings over the life of the loan.' },
+  { icon: '💰', heading: 'Lower HOA', body: '$50 to 75/month vs $120+ in newer communities. Adds up to thousands in savings over the life of the loan.' },
   { icon: '🚗', heading: 'Dell Campus Adjacent', body: 'Direct Gattis School Rd → I-35 route to Dell HQ in under 10 minutes - beats newer outer-ring neighborhoods.' }
   ],
   nearby: ['teravista', 'brushy-creek', 'behrens-ranch']
@@ -85,27 +85,27 @@ module.exports = {
   subdivisionName: 'Paloma Lake',
   priceRange: '{{live:nbhd=paloma-lake:p10Price|the entry level}} to {{live:nbhd=paloma-lake:p90Price|the top of the market}}',
   medianPrice: '{{live:nbhd=paloma-lake:medianPrice|above the Round Rock median}}',
-  homeTypes: 'Newer construction, 3–5 bedrooms, larger square footage, some waterfront',
+  homeTypes: 'Newer construction, 3 to 5 bedrooms, larger square footage, some waterfront',
   schools: 'Round Rock ISD - Herrington Elementary, Hopewell Middle, Stony Point High',
   commute: '22 min to Domain, 30 min to downtown Austin, 15 min to Dell HQ',
   vibe: 'Master-planned, newer construction, lake community, family-focused amenities',
   tags: ['Master-Planned', 'Lake Community', 'New Construction', 'Round Rock ISD', 'Amenities'],
   intro: [
   'Paloma Lake is a master-planned community built around a 22-acre private lake in northeast Round Rock. The neighborhood features a resident-only amenity center with two pools, a splash pad, playground, and fitness area - plus direct lake access with fishing docks and walking trails.',
-  'Homes in Paloma Lake are newer construction (most built between 2015 and 2024) by builders like Pulte, David Weekley, and Highland. Floor plans typically range from 2,500–4,000 sqft with modern finishes, smart home wiring, and energy-efficient construction - appealing to buyers who want move-in-ready without the small-lot tradeoffs of Cedar Park or Leander.',
+  'Homes in Paloma Lake are newer construction (most built between 2015 and 2024) by builders like Pulte, David Weekley, and Highland. Floor plans typically range from 2,500 to 4,000 sqft with modern finishes, smart home wiring, and energy-efficient construction - appealing to buyers who want move-in-ready without the small-lot tradeoffs of Cedar Park or Leander.',
   'Paloma Lake is a particularly strong fit for families relocating from out of state (many from California and the Pacific Northwest) who want the Austin metro lifestyle without Austin proper pricing. Most active listings currently ask {{live:nbhd=paloma-lake:p10Price|the entry level}} to {{live:nbhd=paloma-lake:p90Price|the top of the market}}, depending on lot position, lake views, and square footage.'
   ],
   highlights: [
   { icon: '🏞️', label: '22-Acre Private Lake', text: 'Fishing docks, walking trails, and lake views - rare in a suburban community' },
   { icon: '🏊', label: 'Resort-Style Amenities', text: 'Two pools, splash pad, playground, fitness center - all resident-only' },
-  { icon: '🏠', label: 'Newer Construction', text: 'Most homes built 2015–2024 - energy efficient, smart wiring, modern finishes' },
+  { icon: '🏠', label: 'Newer Construction', text: 'Most homes built 2015 to 2024 - energy efficient, smart wiring, modern finishes' },
   { icon: '🏫', label: 'Strong Schools', text: 'Herrington Elementary has a strong TEA rating; feeds into Hopewell and Stony Point' }
   ],
   faqs: [
   { q: 'Can residents swim in Paloma Lake?', a: 'No - the lake is for fishing, kayaking, and walking trails only. Swimming happens at the community pools. The lake is stocked with bass, bluegill, and catfish.' },
-  { q: 'What\'s the HOA in Paloma Lake?', a: 'HOA dues are approximately $110–$140/month, which covers amenity center access, lake maintenance, common areas, and trail upkeep. Newer sections may have higher dues.' },
+  { q: 'What\'s the HOA in Paloma Lake?', a: 'HOA dues are approximately $110 to $140/month, which covers amenity center access, lake maintenance, common areas, and trail upkeep. Newer sections may have higher dues.' },
   { q: 'Who builds in Paloma Lake?', a: 'The major builders are Pulte Homes, David Weekley, Highland Homes, and Scott Felder. Most remaining inventory comes from these builders, with some resale from original owners.' },
-  { q: 'How new is Paloma Lake?', a: 'Construction started around 2012 and continued through 2024. Most homes are 5–12 years old. Some newer sections are still being built out.' }
+  { q: 'How new is Paloma Lake?', a: 'Construction started around 2012 and continued through 2024. Most homes are 5 to 12 years old. Some newer sections are still being built out.' }
   ],
   buyReasons: [
   { icon: '🏞️', heading: 'Lake Lifestyle', body: 'Most master-planned communities just have pools. Paloma Lake has an actual 22-acre lake with fishing and trails.' },
@@ -122,7 +122,7 @@ module.exports = {
   subdivisionName: 'Behrens Ranch',
   priceRange: '{{live:sub=Behrens Ranch:p10Price|the entry level}} to {{live:sub=Behrens Ranch:p90Price|the top of the market}}',
   medianPrice: '{{live:sub=Behrens Ranch:medianPrice|well above the Round Rock median}}',
-  homeTypes: 'Established single-family, larger lots, mature trees, 3–5 bedrooms',
+  homeTypes: 'Established single-family, larger lots, mature trees, 3 to 5 bedrooms',
   schools: 'Round Rock ISD - Brushy Creek Elementary, Cedar Valley Middle, Round Rock High',
   commute: '22 min to Domain, 28 min to downtown, 18 min to Dell HQ',
   vibe: 'Established, mature trees, larger lots, top-rated schools, family-oriented',
@@ -141,13 +141,13 @@ module.exports = {
   faqs: [
   { q: 'What makes Behrens Ranch expensive?', a: 'Three things: the Round Rock High School assignment (families pay a premium to zone into it), larger lot sizes than most newer Round Rock communities, and mature tree canopy. Together they create a neighborhood that feels more like West Austin than suburban Round Rock.' },
   { q: 'Is Behrens Ranch in Round Rock ISD?', a: 'Yes. The neighborhood feeds into Brushy Creek Elementary, Cedar Valley Middle, and Round Rock High - considered one of the top 2 high schools in the district by TEA ratings and college placement.' },
-  { q: 'How big are the lots?', a: 'Most Behrens Ranch lots are 1/4 acre (around 10,000 sqft) or larger. Some sections have 1/3 to 1/2 acre lots with pools. This is noticeably bigger than Teravista or Paloma Lake where typical lots are 5,000–7,000 sqft.' },
+  { q: 'How big are the lots?', a: 'Most Behrens Ranch lots are 1/4 acre (around 10,000 sqft) or larger. Some sections have 1/3 to 1/2 acre lots with pools. This is noticeably bigger than Teravista or Paloma Lake where typical lots are 5,000 to 7,000 sqft.' },
   { q: 'How fast do homes sell in Behrens Ranch?', a: 'Well-priced Behrens Ranch homes typically go under contract quickly. Active listings currently show a median of {{live:sub=Behrens Ranch:medianDom|relatively few}} days on market, and the best-priced homes go well under that. The combination of school zoning and low inventory creates consistent demand.' }
   ],
   buyReasons: [
   { icon: '🏆', heading: 'Round Rock High', body: 'Buying into a Round Rock High-zoned neighborhood is one of the clearest school-premium plays in the Austin metro.' },
   { icon: '🌳', heading: 'Established Feel', body: 'Mature landscaping, bigger lots, and a settled community - rare to find this quality of neighborhood in Round Rock at this price.' },
-  { icon: '📍', heading: 'Closest to Austin', body: 'Southwest Round Rock is closer to Austin proper - about 25–30 minutes to downtown, 15 to the Domain.' }
+  { icon: '📍', heading: 'Closest to Austin', body: 'Southwest Round Rock is closer to Austin proper - about 25 to 30 minutes to downtown, 15 to the Domain.' }
   ],
   nearby: ['brushy-creek', 'cat-hollow', 'mayfield-ranch']
   },
@@ -159,7 +159,7 @@ module.exports = {
   subdivisionName: 'Brushy Creek',
   priceRange: '{{live:nbhd=brushy-creek:p10Price|the entry level}} to {{live:nbhd=brushy-creek:p90Price|the top of the market}}',
   medianPrice: '{{live:nbhd=brushy-creek:medianPrice|near the Round Rock median}}',
-  homeTypes: 'Established single-family, 3–4 bedrooms, mix of original and updated',
+  homeTypes: 'Established single-family, 3 to 4 bedrooms, mix of original and updated',
   schools: 'Round Rock ISD - Brushy Creek Elementary, Cedar Valley Middle, Round Rock High',
   commute: '20 min to Domain, 27 min to downtown, 17 min to Dell HQ',
   vibe: 'Established, family-oriented, top schools, trail system, long-tenured residents',
@@ -167,7 +167,7 @@ module.exports = {
   intro: [
   'Brushy Creek is an established residential area in southwest Round Rock, built out primarily in the 1980s and 1990s. It sits in the 78681 zip code and feeds into Round Rock High School - the same school zone as Behrens Ranch - but with generally older homes and lower entry prices.',
   'The neighborhood is best known for two things: the Brushy Creek Regional Trail system (a 6.75-mile hike-and-bike corridor along Brushy Creek that connects to Cedar Park) and the stable, long-tenured community of residents. Many original owners are still here, giving the streets a settled, lived-in feel you can\'t fake.',
-  'Most active listings are currently asking {{live:nbhd=brushy-creek:p10Price|the entry level}} to {{live:nbhd=brushy-creek:p90Price|the top of the market}}, depending on age, updates, and lot size. Expect 1,800–3,200 sqft homes on 1/4 acre lots. This is a common first-time-homebuyer choice for families who want the Round Rock High zone but don\'t need a brand-new build.'
+  'Most active listings are currently asking {{live:nbhd=brushy-creek:p10Price|the entry level}} to {{live:nbhd=brushy-creek:p90Price|the top of the market}}, depending on age, updates, and lot size. Expect 1,800 to 3,200 sqft homes on 1/4 acre lots. This is a common first-time-homebuyer choice for families who want the Round Rock High zone but don\'t need a brand-new build.'
   ],
   highlights: [
   { icon: '🥾', label: 'Brushy Creek Regional Trail', text: '6.75 miles of hike-and-bike trail along Brushy Creek, connecting to Cedar Park' },
@@ -179,7 +179,7 @@ module.exports = {
   { q: 'How old is Brushy Creek?', a: 'Most homes were built in the 1980s and 1990s, with some newer infill construction. You\'ll find a mix of original owners and updated remodels - condition varies widely.' },
   { q: 'Is Brushy Creek a good first-home option?', a: 'Yes. It\'s one of the most affordable ways into the Round Rock High zone, which is the main draw for many buyers. Homes in the lower half of the neighborhood price range are typical starter homes for families.' },
   { q: 'What\'s the Brushy Creek Regional Trail?', a: 'A 6.75-mile paved hike-and-bike trail running along Brushy Creek from Champions Park in Round Rock to Cedar Park. Residents access it from multiple neighborhood connection points.' },
-  { q: 'Are there HOAs in Brushy Creek?', a: 'Some sections have HOAs, some don\'t - depends on the specific subdivision. Older sections often don\'t have HOAs, which is a draw for buyers who don\'t want monthly dues. Newer sections may have modest $25–50/month dues.' }
+  { q: 'Are there HOAs in Brushy Creek?', a: 'Some sections have HOAs, some don\'t - depends on the specific subdivision. Older sections often don\'t have HOAs, which is a draw for buyers who don\'t want monthly dues. Newer sections may have modest $25 to 50/month dues.' }
   ],
   buyReasons: [
   { icon: '💰', heading: 'Entry Price to Top Schools', body: 'Lowest-cost way into Round Rock High zone. Right now the median asking price is {{live:nbhd=brushy-creek:medianPrice|near the Round Rock median}} in Brushy Creek versus {{live:sub=Behrens Ranch:medianPrice|well above the Round Rock median}} in Behrens Ranch, for the same school assignment.' },
@@ -198,7 +198,7 @@ module.exports = {
   medianPrice: '{{live:sub=Mayfield Ranch:medianPrice|above the Round Rock median}}',
   // Rentals: enough MLS-listed rentals here for a neighborhood-level asking-rent figure.
   rentScope: 'sub=Mayfield Ranch;lease=1',
-  homeTypes: 'Master-planned, newer construction, 3–4 bedrooms, 2,000–3,500 sqft',
+  homeTypes: 'Master-planned, newer construction, 3 to 4 bedrooms, 2,000 to 3,500 sqft',
   schools: 'Leander ISD - Parkside Elementary, Stiles Middle, Rouse High',
   commute: '25 min to Domain, 32 min to downtown, 20 min to Dell HQ',
   vibe: 'Master-planned, Leander ISD, newer construction, amenity-rich, family',
@@ -212,17 +212,17 @@ module.exports = {
   { icon: '🏆', label: 'Leander ISD Schools', text: 'Parkside Elementary, Stiles Middle, Rouse High - all highly rated' },
   { icon: '🏊', label: 'Community Amenities', text: 'Pool, splash pad, playground, trails connecting to Brushy Creek' },
   { icon: '🚗', label: '183A Toll Access', text: 'Direct access to 183A - fastest route to Domain, Cedar Park, and Austin' },
-  { icon: '🏗️', label: 'Newer Construction', text: 'Most homes built 2005–2019, modern floor plans and energy-efficient construction' }
+  { icon: '🏗️', label: 'Newer Construction', text: 'Most homes built 2005 to 2019, modern floor plans and energy-efficient construction' }
   ],
   faqs: [
   { q: 'Why is Mayfield Ranch in Leander ISD?', a: 'Round Rock\'s western and northwestern edges cross the Leander ISD boundary. The district line was drawn in the 1980s based on population at the time. Mayfield Ranch happens to fall just on the Leander side, even though the mailing address is Round Rock.' },
   { q: 'Is Leander ISD better than Round Rock ISD?', a: 'Both are strong districts. Leander ISD has historically had slightly higher TEA ratings and test scores, particularly at the high school level. Rouse High (the Mayfield Ranch feeder) is consistently ranked in the top 20 Texas high schools.' },
-  { q: 'What\'s the HOA fee in Mayfield Ranch?', a: 'HOA dues run about $50–70/month and cover pool access, common areas, playground maintenance, and landscaping of entry monuments. Some sections may have an additional amenity fee.' },
+  { q: 'What\'s the HOA fee in Mayfield Ranch?', a: 'HOA dues run about $50 to 70/month and cover pool access, common areas, playground maintenance, and landscaping of entry monuments. Some sections may have an additional amenity fee.' },
   { q: 'How far is Mayfield Ranch from Dell HQ?', a: 'About 20 minutes via 183A and the Parmer Lane corridor. Longer than Forest Creek or Brushy Creek which are adjacent to Dell, but the Leander ISD zoning offsets the additional drive for most families.' }
   ],
   buyReasons: [
   { icon: '🏆', heading: 'Leander ISD in Round Rock', body: 'Get Leander ISD schools without Cedar Park or Leander prices. Rouse High is nationally ranked.' },
-  { icon: '🏗️', heading: 'Modern Construction', body: 'Most homes are 10–20 years old with modern floor plans - way fewer repair headaches than 1990s builds.' },
+  { icon: '🏗️', heading: 'Modern Construction', body: 'Most homes are 10 to 20 years old with modern floor plans - way fewer repair headaches than 1990s builds.' },
   { icon: '🚗', heading: 'Toll Road Access', body: '183A direct access makes Domain, Cedar Park, and Lakeline Station commutes significantly faster than I-35.' }
   ],
   nearby: ['behrens-ranch', 'brushy-creek', 'cat-hollow']
@@ -235,14 +235,14 @@ module.exports = {
   subdivisionName: 'Cat Hollow',
   priceRange: '{{live:nbhd=cat-hollow:p10Price|the entry level}} to {{live:nbhd=cat-hollow:p90Price|the top of the market}}',
   medianPrice: '{{live:nbhd=cat-hollow:medianPrice|near the Round Rock median}}',
-  homeTypes: 'Established single-family, 3–4 bedrooms, mature trees',
+  homeTypes: 'Established single-family, 3 to 4 bedrooms, mature trees',
   schools: 'Round Rock ISD - Great Oaks Elementary, Cedar Valley Middle, Round Rock High',
   commute: '22 min to Domain, 28 min to downtown, 17 min to Dell HQ',
   vibe: 'Established family community, top schools, mature trees, consistent resale',
   tags: ['Round Rock High', 'Established', 'Family', 'Mature Trees'],
   intro: [
   'Cat Hollow is an established family neighborhood in southwest Round Rock, built out primarily in the 1990s. Like Behrens Ranch and Brushy Creek, it feeds into Round Rock High - one of the top-rated high schools in the district - which drives consistent buyer demand and stable home values.',
-  'The neighborhood is characterized by mature tree canopy, good-sized lots (around 1/4 acre on average), and a settled community with many long-tenured owners. Homes are typically 1,800–3,200 sqft ranch-style or two-story builds from the 1990s to early 2000s.',
+  'The neighborhood is characterized by mature tree canopy, good-sized lots (around 1/4 acre on average), and a settled community with many long-tenured owners. Homes are typically 1,800 to 3,200 sqft ranch-style or two-story builds from the 1990s to early 2000s.',
   'Cat Hollow is a popular pick for families who want the Round Rock High zone without the premium of Behrens Ranch. Most active listings are currently asking {{live:nbhd=cat-hollow:p10Price|the entry level}} to {{live:nbhd=cat-hollow:p90Price|the top of the market}}, depending on age, condition, and updates.'
   ],
   highlights: [
@@ -254,7 +254,7 @@ module.exports = {
   faqs: [
   { q: 'Is Cat Hollow a good family neighborhood?', a: 'Yes - it\'s one of the most consistent family neighborhoods in Round Rock. Mature trees, good schools, settled community, and regular resale activity keep values stable.' },
   { q: 'What school does Cat Hollow feed into?', a: 'Great Oaks Elementary → Cedar Valley Middle → Round Rock High. Same high school assignment as Behrens Ranch and Brushy Creek, all in the 78681 zip code.' },
-  { q: 'Does Cat Hollow have HOA fees?', a: 'Some sections do, some don\'t. Fees in the sections that do are generally modest ($25–50/month). Always verify HOA status during the title/contract review on a specific property.' },
+  { q: 'Does Cat Hollow have HOA fees?', a: 'Some sections do, some don\'t. Fees in the sections that do are generally modest ($25 to 50/month). Always verify HOA status during the title/contract review on a specific property.' },
   { q: 'How old are homes in Cat Hollow?', a: 'Most homes were built between 1990 and 2005. Condition varies widely - some are completely original, others have been fully remodeled. Updated homes command a premium.' }
   ],
   buyReasons: [
@@ -272,7 +272,7 @@ module.exports = {
   subdivisionName: 'Stone Canyon',
   priceRange: '{{live:nbhd=stone-canyon:p10Price|the entry level}} to {{live:nbhd=stone-canyon:p90Price|the top of the market}}',
   medianPrice: '{{live:nbhd=stone-canyon:medianPrice|above the Round Rock median}}',
-  homeTypes: 'Master-planned, larger homes, 3–5 bedrooms, many with greenbelt views',
+  homeTypes: 'Master-planned, larger homes, 3 to 5 bedrooms, many with greenbelt views',
   schools: 'Round Rock ISD - Fern Bluff Elementary, Cedar Valley Middle, Round Rock High',
   commute: '25 min to Domain, 30 min to downtown, 20 min to Dell HQ',
   vibe: 'Newer master-planned, family-focused, top schools, amenity-rich, greenbelts',
@@ -286,12 +286,12 @@ module.exports = {
   { icon: '🏆', label: 'Round Rock High', text: 'Feeds into Round Rock High - top academic ranking in the district' },
   { icon: '🏊', label: 'Community Center', text: 'Pool, tennis, clubhouse, and 300+ acres of parks and trails' },
   { icon: '🌳', label: 'Greenbelt Lots', text: 'Many homes back to greenbelts with direct trail access' },
-  { icon: '🏡', label: 'Larger Homes', text: 'Typical home is 2,800–4,000 sqft on larger lots than newer Round Rock builds' }
+  { icon: '🏡', label: 'Larger Homes', text: 'Typical home is 2,800 to 4,000 sqft on larger lots than newer Round Rock builds' }
   ],
   faqs: [
-  { q: 'How is Stone Canyon different from Teravista?', a: 'Stone Canyon is older (built 1998–2006 vs Teravista\'s 2005–2020), smaller (1,800 homes vs 1,700), and has bigger lots. Schools are different - Stone Canyon feeds Round Rock High, Teravista feeds Stony Point.' },
+  { q: 'How is Stone Canyon different from Teravista?', a: 'Stone Canyon is older (built 1998 to 2006 vs Teravista\'s 2005 to 2020), smaller (1,800 homes vs 1,700), and has bigger lots. Schools are different - Stone Canyon feeds Round Rock High, Teravista feeds Stony Point.' },
   { q: 'Does Stone Canyon have a golf course?', a: 'No, Stone Canyon doesn\'t have an in-neighborhood course. The closest golf is at Forest Creek Golf Club (5 minutes) or Teravista Golf Course (8 minutes).' },
-  { q: 'What\'s the HOA fee?', a: 'HOA dues run approximately $60–90/month. This covers the community center access, pool, tennis courts, common areas, and trail maintenance. Some older sections may have slightly different fee structures.' },
+  { q: 'What\'s the HOA fee?', a: 'HOA dues run approximately $60 to 90/month. This covers the community center access, pool, tennis courts, common areas, and trail maintenance. Some older sections may have slightly different fee structures.' },
   { q: 'Is Stone Canyon a good resale market?', a: 'Yes - Stone Canyon is one of the more stable resale markets in Round Rock. The combination of Round Rock High zoning, established community, and consistent HOA management supports steady demand.' }
   ],
   buyReasons: [
@@ -309,7 +309,7 @@ module.exports = {
   subdivisionName: 'Sonoma',
   priceRange: '{{live:city=Round Rock;sub=Sonoma:p10Price|the entry level}} to {{live:city=Round Rock;sub=Sonoma:p90Price|the top of the market}}',
   medianPrice: '{{live:city=Round Rock;sub=Sonoma:medianPrice|near the Round Rock median}}',
-  homeTypes: 'Master-planned, 3–4 bedrooms, 2,000–3,200 sqft, some with greenbelts',
+  homeTypes: 'Master-planned, 3 to 4 bedrooms, 2,000 to 3,200 sqft, some with greenbelts',
   schools: 'Round Rock ISD - Herrington Elementary, Hopewell Middle, Stony Point High',
   commute: '23 min to Domain, 30 min to downtown, 14 min to Dell HQ',
   vibe: 'Master-planned, amenity-rich, family-friendly, value-oriented, newer construction',
@@ -323,11 +323,11 @@ module.exports = {
   { icon: '🏊', label: 'Two Community Pools', text: 'Plus splash pad and family pool area' },
   { icon: '🏫', label: 'Herrington Elementary', text: 'Highly-rated neighborhood elementary school' },
   { icon: '💰', label: 'Strong Value', text: 'Lower price-per-sqft than Teravista or Stone Canyon' },
-  { icon: '🏗️', label: 'Modern Construction', text: 'Most homes 10–25 years old with newer floor plans than Forest Creek or Cat Hollow' }
+  { icon: '🏗️', label: 'Modern Construction', text: 'Most homes 10 to 25 years old with newer floor plans than Forest Creek or Cat Hollow' }
   ],
   faqs: [
   { q: 'How does Sonoma compare to Teravista?', a: 'Sonoma is smaller, more affordable, and has different amenities (no golf course). Both are in the 78665 zip and feed into similar schools (Hopewell Middle, Stony Point High). Sonoma typically offers more sqft per dollar.' },
-  { q: 'What\'s the HOA fee in Sonoma?', a: 'About $60–90/month. Covers pool access, amenity center, playground maintenance, and common areas. Sonoma\'s HOA is considered active and well-managed.' },
+  { q: 'What\'s the HOA fee in Sonoma?', a: 'About $60 to 90/month. Covers pool access, amenity center, playground maintenance, and common areas. Sonoma\'s HOA is considered active and well-managed.' },
   { q: 'Is Sonoma a good first-home community?', a: 'Yes - it\'s one of the most popular first-home communities in Round Rock for young families. Entry-level prices get you into a 2,000+ sqft modern home in good schools.' },
   { q: 'What high school does Sonoma feed into?', a: 'Stony Point High School via Hopewell Middle School. Stony Point is a large comprehensive high school with strong programs in STEM and athletics.' }
   ],
@@ -346,15 +346,15 @@ module.exports = {
   subdivisionName: 'Vista Oaks',
   priceRange: '{{live:nbhd=vista-oaks:p10Price|the entry level}} to {{live:nbhd=vista-oaks:p90Price|the top of the market}}',
   medianPrice: '{{live:nbhd=vista-oaks:medianPrice|near the Round Rock median}}',
-  homeTypes: 'Established single-family, 3–4 bedrooms, mature trees, mid-priced',
+  homeTypes: 'Established single-family, 3 to 4 bedrooms, mature trees, mid-priced',
   schools: 'Round Rock ISD - Purple Sage Elementary, Cedar Valley Middle, Round Rock High',
   commute: '23 min to Domain, 29 min to downtown, 18 min to Dell HQ',
   vibe: 'Established, quiet, mature trees, family-friendly, top-rated high school',
   tags: ['Round Rock High', 'Established', 'Value', 'Mature Trees', 'Family'],
   intro: [
   'Vista Oaks is an established residential neighborhood on the southwest side of Round Rock (78681), built primarily in the 1990s. It\'s part of the Round Rock High attendance zone - the same school zone as Behrens Ranch, Brushy Creek, Cat Hollow, and Stone Canyon - which keeps demand steady.',
-  'What makes Vista Oaks different from its neighbors: lower entry prices and smaller typical home sizes. This is an entry-level neighborhood in the Round Rock High zone, with homes typically 1,800–2,800 sqft. For buyers who care most about school assignment and less about home size, Vista Oaks is one of the best values in Round Rock.',
-  'Most active listings are currently asking {{live:nbhd=vista-oaks:p10Price|the entry level}} to {{live:nbhd=vista-oaks:p90Price|the top of the market}}. The streets are lined with mature oak trees, lots are typical 6,000–9,000 sqft, and the neighborhood has a quiet, settled feel you don\'t get in newer master-planned communities.'
+  'What makes Vista Oaks different from its neighbors: lower entry prices and smaller typical home sizes. This is an entry-level neighborhood in the Round Rock High zone, with homes typically 1,800 to 2,800 sqft. For buyers who care most about school assignment and less about home size, Vista Oaks is one of the best values in Round Rock.',
+  'Most active listings are currently asking {{live:nbhd=vista-oaks:p10Price|the entry level}} to {{live:nbhd=vista-oaks:p90Price|the top of the market}}. The streets are lined with mature oak trees, lots are typical 6,000 to 9,000 sqft, and the neighborhood has a quiet, settled feel you don\'t get in newer master-planned communities.'
   ],
   highlights: [
   { icon: '🏆', label: 'Round Rock High', text: 'Same top high school as Behrens Ranch and Stone Canyon - at a lower entry price' },
@@ -363,10 +363,10 @@ module.exports = {
   { icon: '🏡', label: 'Quiet Established Streets', text: 'Long-tenured residents, settled feel, low turnover' }
   ],
   faqs: [
-  { q: 'Why is Vista Oaks cheaper than Behrens Ranch?', a: 'Smaller homes (1,800–2,800 sqft vs 2,500–4,500 sqft), smaller lots, and less curb-appeal updating. But they share the same Round Rock High assignment and same 78681 zip. For budget-conscious buyers who prioritize schools, this is a major value play.' },
+  { q: 'Why is Vista Oaks cheaper than Behrens Ranch?', a: 'Smaller homes (1,800 to 2,800 sqft vs 2,500 to 4,500 sqft), smaller lots, and less curb-appeal updating. But they share the same Round Rock High assignment and same 78681 zip. For budget-conscious buyers who prioritize schools, this is a major value play.' },
   { q: 'What school does Vista Oaks feed into?', a: 'Purple Sage Elementary → Cedar Valley Middle → Round Rock High. Round Rock High is consistently rated in the top tier of RRISD schools.' },
   { q: 'Are the homes in Vista Oaks updated?', a: 'Varies widely. Some have been completely remodeled, others are totally original from the 1990s. This is a neighborhood where buyers can find value in cosmetically-dated homes that just need updating.' },
-  { q: 'Does Vista Oaks have an HOA?', a: 'Some sections do, some don\'t. Most sections with an HOA have modest fees ($25–40/month). Check the specific section before purchasing.' }
+  { q: 'Does Vista Oaks have an HOA?', a: 'Some sections do, some don\'t. Most sections with an HOA have modest fees ($25 to 40/month). Check the specific section before purchasing.' }
   ],
   buyReasons: [
   { icon: '💰', heading: 'Cheapest Round Rock High Entry', body: 'For families who care most about school assignment, Vista Oaks is one of the most efficient ways to buy into that zone.' },

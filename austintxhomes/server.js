@@ -1849,7 +1849,6 @@ app.get('/crestview-homes-for-sale', ssrWithMarketWidget('crestview-homes-for-sa
 app.get('/crestview-market-report', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/crestview-market-report.html')));
 app.get('/living-in-crestview-austin', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/living-in-crestview-austin.html')));
 app.get('/sell-home-crestview-austin', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/sell-home-crestview-austin.html')));
-app.get('/dripping-springs-realtor', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/dripping-springs-realtor.html')));
 app.get('/dripping-springs-homes-for-sale', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/dripping-springs-homes-for-sale.html')));
 app.get('/dripping-springs-market-report', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/dripping-springs-market-report.html')));
 app.get('/living-in-dripping-springs', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/living-in-dripping-springs.html')));

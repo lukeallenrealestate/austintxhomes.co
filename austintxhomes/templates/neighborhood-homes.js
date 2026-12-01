@@ -2,8 +2,8 @@
 // Returns a full HTML string with live MLS listings, filter/sort bar, pagination, and lead capture
 
 module.exports = function renderNeighborhoodHomesPage(n) {
-  const nearbyLinks = (n.nearby || []).map((slug, i) =>
-    `<a class="nearby-link" href="/neighborhoods/${slug}">${n.nearbyNames[i]} →</a>`
+  const nearbyLinks = require('../lib/nearbyLinks')(n).map(l =>
+    `<a class="nearby-link" href="${l.href}">${l.name} →</a>`
   ).join('');
 
   const faqs = (n.faqs || []).map(f => `

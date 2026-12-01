@@ -2,7 +2,7 @@
 // Each returns: { score, maxScore, reasons[], signals[], confidence, details? }
 
 function fmt$(n) {
-  if (!n) return '—';
+  if (!n) return 'N/A';
   if (n >= 1000000) return '$' + (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
   if (n >= 1000)    return '$' + Math.round(n / 1000) + 'K';
   return '$' + Math.round(n);

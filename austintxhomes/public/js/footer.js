@@ -287,7 +287,6 @@
   <li><a href="/apple-austin-relocation">Apple</a></li>
   <li><a href="/google-austin-relocation">Google</a></li>
   <li><a href="/tesla-austin-relocation">Tesla</a></li>
-  <li><a href="/spacex-austin-relocation">SpaceX</a></li>
   <li><a href="/oracle-austin-relocation">Oracle</a></li>
   <li><a href="/dell-austin-relocation">Dell</a></li>
   <li><a href="/samsung-austin-relocation">Samsung</a></li>

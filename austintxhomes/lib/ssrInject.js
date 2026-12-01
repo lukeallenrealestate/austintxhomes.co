@@ -433,7 +433,7 @@ function renderNeighborhoods(filePath) {
   return renderWithCache(filePath, html => {
     const counts = getNeighborhoodCounts(html);
     for (const [name, n] of Object.entries(counts)) {
-      const label = n === 0 ? '—' : (n === 1 ? '1 home' : `${fmtThousands(n)} homes`);
+      const label = n === 0 ? 'See listings' : (n === 1 ? '1 home' : `${fmtThousands(n)} homes`);
       html = replaceByNeighborhood(html, name, label);
     }
     return html;

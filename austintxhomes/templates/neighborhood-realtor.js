@@ -64,8 +64,8 @@ module.exports = function renderNeighborhoodRealtorPage(n) {
   : '';
 
   // ── Nearby links ─────────────────────────────────────────────────────────
-  const nearbyLinkItems = (n.nearby || []).slice(0, 3).map((slug, i) =>
-  `<a class="links-bar-item" href="/neighborhoods/${slug}">${n.nearbyNames[i]} →</a>`
+  const nearbyLinkItems = require('../lib/nearbyLinks')(n).slice(0, 3).map(l =>
+  `<a class="links-bar-item" href="${l.href}">${l.name} →</a>`
   ).join('');
 
   // ── Schools short label for credential bar ───────────────────────────────

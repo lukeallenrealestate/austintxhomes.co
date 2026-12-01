@@ -27,8 +27,8 @@ module.exports = function renderNeighborhoodPage(n) {
   const today = new Date().toISOString().slice(0, 10);
   const todayHuman = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const nearbyLinks = (n.nearby || []).map((slug, i) =>
-  `<a class="nearby-card" href="/neighborhoods/${slug}">${n.nearbyNames[i]} →</a>`
+  const nearbyLinks = require('../lib/nearbyLinks')(n).map(l =>
+  `<a class="nearby-card" href="${l.href}">${l.name} →</a>`
   ).join('');
 
   const highlights = (n.highlights || []).map(h => `
