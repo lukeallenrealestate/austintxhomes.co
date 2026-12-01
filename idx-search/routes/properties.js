@@ -122,6 +122,14 @@ function pointInPolygon(lat, lng, polygon) {
 const countCache = new Map();
 const COUNT_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
+// Page-of-results cache for /search. Listing rows are ~23 KB (raw_data and
+// photo arrays inline), so the default 24-card page reads overflow chains for
+// tens of thousands of rows: seconds of event-loop time per uncached request
+// (2026-12-01 stall log). Identical searches within 2 minutes reuse the rows.
+const rowsCache = new Map();
+const ROWS_CACHE_TTL = 2 * 60 * 1000;
+const ROWS_CACHE_MAX = 400;
+
 // Parse a "since" param: accepts "30" or "30d" as days-back, or an ISO date
 // (YYYY-MM-DD) as an explicit floor. Returns the ISO date to compare against.
 function parseSinceParam(raw) {
@@ -635,8 +643,16 @@ router.get('/search', async (req, res) => {
       rows = filtered.slice(offset, offset + Number(limit));
     } else {
       const offset = (Number(page) - 1) * Number(limit);
-      rows = db.prepare(`SELECT ${SEARCH_COLUMNS} FROM listings WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
-        .all([...values, Number(limit), offset]);
+      const rowsKey = `${countKey}|${orderBy}|${Number(limit)}|${offset}`;
+      const hit = rowsCache.get(rowsKey);
+      if (hit && Date.now() - hit.ts < ROWS_CACHE_TTL) {
+        rows = hit.rows;
+      } else {
+        rows = db.prepare(`SELECT ${SEARCH_COLUMNS} FROM listings WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+          .all([...values, Number(limit), offset]);
+        if (rowsCache.size >= ROWS_CACHE_MAX) rowsCache.delete(rowsCache.keys().next().value);
+        rowsCache.set(rowsKey, { rows, ts: Date.now() });
+      }
     }
 
     rows = rows.map(r => {
