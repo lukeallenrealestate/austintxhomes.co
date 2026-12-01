@@ -490,7 +490,7 @@ setTimeout(() => {
   try {
     const db = require('../idx-search/db/database');
     const row = db.prepare(
-      `SELECT COUNT(*) AS n FROM listings WHERE mlg_can_view = 0 AND standard_status = 'Active'`
+      `SELECT COUNT(*) AS n FROM (SELECT 1 FROM listings WHERE mlg_can_view = 0 AND standard_status = 'Active' LIMIT 50)`
     ).get();
     if (!row || row.n < 50) {
       console.log(`[STARTUP] Only ${row?.n || 0} invisible-Active rows; running backfill...`);
@@ -2380,13 +2380,15 @@ setTimeout(() => {
 const idxDb = require('../idx-search/db/database');
 setImmediate(() => {
   try {
-    const count = idxDb.prepare('SELECT COUNT(*) as n FROM listings').get().n;
+    // Capped count: stops after 5000 rows instead of scanning the whole table
+    // (a full COUNT froze the event loop ~19s on a cold Render disk).
+    const count = idxDb.prepare('SELECT COUNT(*) as n FROM (SELECT 1 FROM listings LIMIT 5000)').get().n;
     if (count < 5000) {
       console.log(`[SYNC] Only ${count} listings — starting full initial import...`);
       idxDb.prepare('UPDATE sync_state SET last_sync_timestamp = NULL WHERE id = 1').run();
       syncListings(true).catch(console.error);
     } else {
-      console.log(`[SYNC] ${count} listings in DB. Starting incremental sync...`);
+      console.log('[SYNC] 5000+ listings in DB. Starting incremental sync...');
       syncListings(false).catch(console.error);
       // Photo refresh deliberately NOT run on startup — it takes 8-10 min
       // and blocks the event loop. Runs once daily via cron instead.
@@ -2408,16 +2410,20 @@ if (r2Service.isEnabled()) {
 if (r2Service.isEnabled()) {
   setTimeout(() => {
     try {
+      // Sample 600 active rows through the status index. The old version
+      // read the photos columns of every listing and froze the event loop
+      // for ~105s on a cold disk (measured 2026-12-01 via /api/health/loop).
       const stats = idxDb.prepare(`
         SELECT
           SUM(CASE WHEN photos IS NOT NULL AND photos != '[]' THEN 1 ELSE 0 END) AS with_photos,
           SUM(CASE WHEN photos_r2 IS NOT NULL AND photos_r2 != '[]' AND photos_r2 != 'null' THEN 1 ELSE 0 END) AS with_r2
-        FROM listings WHERE mlg_can_view = 1
+        FROM (SELECT photos, photos_r2 FROM listings
+              WHERE mlg_can_view = 1 AND standard_status = 'Active' LIMIT 600)
       `).get();
       const withPhotos = stats.with_photos || 0;
       const withR2 = stats.with_r2 || 0;
       const ratio = withPhotos > 0 ? withR2 / withPhotos : 1;
-      if (withPhotos >= 2000 && ratio < 0.15) {
+      if (withPhotos >= 400 && ratio < 0.15) {
         console.log(`[STARTUP] photos_r2 wipe detected (${withR2}/${withPhotos} = ${(ratio*100).toFixed(1)}%) — auto-running R2 bucket recovery in 60s`);
         setTimeout(() => {
           r2Service.recoverR2FromBucket().catch(e => console.error('[R2-RECOVER] startup fatal:', e));
@@ -2435,24 +2441,26 @@ if (r2Service.isEnabled()) {
 // don't block the event loop right after _expressApp is assigned.
 setTimeout(() => {
   try {
-    const closedLeaseCount = idxDb.prepare(
-      `SELECT COUNT(*) as n FROM listings WHERE (property_type LIKE '%Lease%') AND standard_status = 'Closed'`
-    ).get().n;
-    if (closedLeaseCount === 0) {
+    // Existence checks only (LIMIT 1): the old COUNT(*) with LIKE '%Lease%'
+    // scanned the table and froze the event loop 15-23s at boot.
+    const hasClosedLease = !!idxDb.prepare(
+      `SELECT 1 FROM listings WHERE standard_status = 'Closed' AND property_type = 'Residential Lease' LIMIT 1`
+    ).get();
+    if (!hasClosedLease) {
       console.log('[LEASE-SYNC] No closed lease comps found — running initial closed lease sync...');
       syncClosedLeases().catch(console.error);
     } else {
-      console.log(`[LEASE-SYNC] ${closedLeaseCount} closed lease comps in DB.`);
+      console.log('[LEASE-SYNC] Closed lease comps present.');
     }
 
-    const closedSaleCount = idxDb.prepare(
-      `SELECT COUNT(*) as n FROM listings WHERE (property_type = 'Residential' OR property_type = 'Residential Income') AND standard_status = 'Closed'`
-    ).get().n;
-    if (closedSaleCount === 0) {
+    const hasClosedSale = !!idxDb.prepare(
+      `SELECT 1 FROM listings WHERE standard_status = 'Closed' AND property_type IN ('Residential', 'Residential Income') LIMIT 1`
+    ).get();
+    if (!hasClosedSale) {
       console.log('[SALES-SYNC] No closed sale comps found — running initial closed sale sync...');
       setTimeout(() => syncClosedSales().catch(console.error), 10000); // offset 10s from lease sync to avoid API rate limits
     } else {
-      console.log(`[SALES-SYNC] ${closedSaleCount} closed sale comps in DB.`);
+      console.log('[SALES-SYNC] Closed sale comps present.');
     }
   } catch (e) {
     console.error('[COMPS-SYNC] startup check failed:', e.message);
