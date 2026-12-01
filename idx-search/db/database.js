@@ -264,7 +264,7 @@ const migrations = [
      INSERT INTO listings_fts(listings_fts, rowid, unparsed_address, city, postal_code, subdivision_name, school_district)
      VALUES ('delete', OLD.rowid, OLD.unparsed_address, OLD.city, OLD.postal_code, OLD.subdivision_name, OLD.school_district);
    END`,
-  `CREATE TRIGGER IF NOT EXISTS listings_fts_au AFTER UPDATE ON listings BEGIN
+  `CREATE TRIGGER IF NOT EXISTS listings_fts_au AFTER UPDATE OF unparsed_address, city, postal_code, subdivision_name, school_district ON listings BEGIN
      INSERT INTO listings_fts(listings_fts, rowid, unparsed_address, city, postal_code, subdivision_name, school_district)
      VALUES ('delete', OLD.rowid, OLD.unparsed_address, OLD.city, OLD.postal_code, OLD.subdivision_name, OLD.school_district);
      INSERT INTO listings_fts(rowid, unparsed_address, city, postal_code, subdivision_name, school_district)
@@ -313,6 +313,26 @@ const migrations = [
   `CREATE INDEX IF NOT EXISTS idx_fps_user ON favorite_price_sent(user_id)`
 ];
 migrations.forEach(sql => { try { db.exec(sql); } catch {} });
+
+// The FTS update trigger used to fire on ANY column change, so the hourly
+// photo-URL refresh re-indexed ~70k search rows for nothing. Recreate it
+// scoped to the five indexed columns (an index that only covers those
+// columns cannot go stale when other columns change). Cheap DDL, no data.
+try {
+  const t = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'listings_fts_au'`).get();
+  if (t && !/AFTER UPDATE OF/i.test(t.sql)) {
+    db.transaction(() => {
+      db.exec('DROP TRIGGER listings_fts_au');
+      db.exec(`CREATE TRIGGER listings_fts_au AFTER UPDATE OF unparsed_address, city, postal_code, subdivision_name, school_district ON listings BEGIN
+     INSERT INTO listings_fts(listings_fts, rowid, unparsed_address, city, postal_code, subdivision_name, school_district)
+     VALUES ('delete', OLD.rowid, OLD.unparsed_address, OLD.city, OLD.postal_code, OLD.subdivision_name, OLD.school_district);
+     INSERT INTO listings_fts(rowid, unparsed_address, city, postal_code, subdivision_name, school_district)
+     VALUES (NEW.rowid, NEW.unparsed_address, NEW.city, NEW.postal_code, NEW.subdivision_name, NEW.school_district);
+   END`);
+    })();
+    console.log('[db] listings_fts_au scoped to indexed columns');
+  }
+} catch (e) { console.error('[db] FTS trigger rescope failed:', e.message); }
 
 // One-time backfill of the new R-Tree + FTS5 indexes. Idempotent — once
 // user_version reaches CURRENT_SCHEMA_VERSION we skip the work. Triggers

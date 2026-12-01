@@ -461,9 +461,14 @@ async function refreshPhotos() {
   // public site becomes unreachable while the hourly photo refresh runs.
   const FLUSH_EVERY = 1; // flush every page so chunks stay bounded at ~500 each
   const TX_CHUNK = 100;  // rows per sub-transaction inside a flush
-  const stmt = db.prepare('UPDATE listings SET photos = ? WHERE listing_key = ?');
+  // Skip listings already fully mirrored to R2: the photo route serves every
+  // index from photos_r2 and never touches these MLS URLs. Rewriting all ~70k
+  // rows each hour (each UPDATE rewrites the whole row, raw_data included)
+  // saturated the disk and stalled the site for minutes around :05-:15.
+  const stmt = db.prepare(`UPDATE listings SET photos = ? WHERE listing_key = ?
+    AND (photos_r2 IS NULL OR json_valid(photos_r2) = 0 OR json_array_length(photos_r2) < ?)`);
   const batchUpdate = db.transaction((batch) => {
-    for (const [key, urls] of batch) stmt.run(JSON.stringify(urls), key);
+    for (const [key, urls] of batch) stmt.run(JSON.stringify(urls), key, urls.length);
   });
   let pageBatch = {};
 
