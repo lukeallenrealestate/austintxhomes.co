@@ -2260,7 +2260,6 @@ input, select, textarea { font-family: inherit; }
 
   /* --- Map view: full-screen map with bottom sheet --- */
   #map-view {
-    display: flex;
     flex-direction: column-reverse;
     height: calc(100vh - 52px - 48px);
     height: calc(100dvh - 52px - 48px);

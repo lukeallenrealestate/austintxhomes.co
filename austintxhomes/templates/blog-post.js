@@ -39,8 +39,6 @@ module.exports = function renderBlogPost(rawPost) {
       <div class="sidebar-neighborhood-name">${post.neighborhoodName}</div>
       <div class="sidebar-neighborhood-links">
         <a href="/neighborhoods/${post.neighborhood}">Neighborhood Guide →</a>
-        <a href="/neighborhoods/${post.neighborhood}/homes-for-sale">Homes for Sale →</a>
-        <a href="/neighborhoods/${post.neighborhood}/best-realtor">Best Realtor →</a>
       </div>
     </div>` : '';
 

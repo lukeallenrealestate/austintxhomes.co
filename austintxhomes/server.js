@@ -79,8 +79,6 @@ const neighborhoods = new Proxy({}, {
 // the next request without restarting Node. require() has its own cache so this
 // is essentially free when the underlying module hasn't changed.
 const renderNeighborhoodPage = (...a) => require('./templates/neighborhood')(...a);
-const renderNeighborhoodHomesPage = (...a) => require('./templates/neighborhood-homes')(...a);
-const renderNeighborhoodRealtorPage = (...a) => require('./templates/neighborhood-realtor')(...a);
 
 // Round Rock topical web — separate data + templates for /round-rock/*
 const roundRockNeighborhoods = require('./data/round-rock-neighborhoods');
@@ -2227,20 +2225,17 @@ app.get('/blog/:slug', (req, res) => {
   res.send(renderBlogPost(post));
 });
 
-// Neighborhood deep-dive pages — server-side rendered with unique SEO per neighborhood
-app.get('/neighborhoods/:slug/homes-for-sale', (req, res) => {
-  const nbhd = neighborhoods[req.params.slug];
-  if (!nbhd) return res.status(404).sendFile(path.join(__dirname, 'public/site/neighborhoods.html'));
-  res.setHeader('Content-Type', 'text/html');
-  res.send(renderNeighborhoodHomesPage(nbhd));
-});
+// Consolidated 2026-12-01: the per-neighborhood homes-for-sale, homes-for-rent
+// and best-realtor sub-pages were near-duplicates of the neighborhood page
+// (116 URLs, ~1 click all year) and read as doorway pages. The parent page
+// now carries the live listings; these 301 to it.
+app.get(['/neighborhoods/:slug/homes-for-sale', '/neighborhoods/:slug/best-realtor'],
+  (req, res) => res.redirect(301, '/neighborhoods/' + encodeURIComponent(req.params.slug)));
+app.get(['/round-rock/:slug/homes-for-sale', '/round-rock/:slug/homes-for-rent', '/round-rock/:slug/best-realtor'],
+  (req, res) => res.redirect(301, '/round-rock/' + encodeURIComponent(req.params.slug)));
 
-app.get('/neighborhoods/:slug/best-realtor', (req, res) => {
-  const nbhd = neighborhoods[req.params.slug];
-  if (!nbhd) return res.status(404).sendFile(path.join(__dirname, 'public/site/neighborhoods.html'));
-  res.setHeader('Content-Type', 'text/html');
-  res.send(renderNeighborhoodRealtorPage(nbhd));
-});
+// Neighborhood deep-dive pages — server-side rendered with unique SEO per neighborhood
+
 
 app.get('/neighborhoods/:slug', (req, res) => {
   const nbhd = neighborhoods[req.params.slug];
@@ -2256,26 +2251,8 @@ app.get('/neighborhoods/:slug', (req, res) => {
 app.get('/round-rock', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/round-rock.html')));
 
 // Neighborhood sub-pages — SSR via round-rock template
-app.get('/round-rock/:slug/homes-for-sale', (req, res) => {
-  const nbhd = roundRockNeighborhoods[req.params.slug];
-  if (!nbhd) return res.status(404).sendFile(path.join(__dirname, 'public/site/round-rock.html'));
-  res.setHeader('Content-Type', 'text/html');
-  res.send(roundRockTemplates.renderHomesForSale(nbhd));
-});
 
-app.get('/round-rock/:slug/homes-for-rent', (req, res) => {
-  const nbhd = roundRockNeighborhoods[req.params.slug];
-  if (!nbhd) return res.status(404).sendFile(path.join(__dirname, 'public/site/round-rock.html'));
-  res.setHeader('Content-Type', 'text/html');
-  res.send(roundRockTemplates.renderHomesForRent(nbhd));
-});
 
-app.get('/round-rock/:slug/best-realtor', (req, res) => {
-  const nbhd = roundRockNeighborhoods[req.params.slug];
-  if (!nbhd) return res.status(404).sendFile(path.join(__dirname, 'public/site/round-rock.html'));
-  res.setHeader('Content-Type', 'text/html');
-  res.send(roundRockTemplates.renderBestRealtor(nbhd));
-});
 
 app.get('/round-rock/:slug', (req, res) => {
   const nbhd = roundRockNeighborhoods[req.params.slug];
