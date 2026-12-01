@@ -10,7 +10,10 @@ const PORT = process.env.PORT || 3002;
 // Heavy modules (WASM SQLite, templates, etc.) take 30+ seconds to load,
 // so we open a bare HTTP server first and swap Express in once ready.
 let _expressApp = null;
+// Stall monitor loads first so it sees boot stalls and every request.
+const loopMonitor = require('./lib/loopMonitor');
 const _server = http.createServer((req, res) => {
+  loopMonitor.trackRequest(req, res);
   if (_expressApp) return _expressApp(req, res);
   res.writeHead(503, { 'Content-Type': 'text/html', 'Retry-After': '5' });
   res.end('<!DOCTYPE html><html><head><meta http-equiv="refresh" content="3"><style>body{font-family:Inter,sans-serif;text-align:center;padding:80px;color:#1a1918}h2{color:#b8935a}</style></head><body><h2>Loading Austin TX Homes...</h2><p>The server is starting up. This page will refresh automatically.</p></body></html>');
@@ -50,8 +53,7 @@ process.on('unhandledRejection', (reason) => {
 
 const app = express();
 
-// Event-loop stall monitor (see lib/loopMonitor.js). Public but tag-only.
-const loopMonitor = require('./lib/loopMonitor');
+// Event-loop stall monitor (see lib/loopMonitor.js). No log text or query strings.
 app.get('/api/health/loop', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(loopMonitor.report());
