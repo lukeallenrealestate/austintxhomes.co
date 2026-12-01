@@ -257,6 +257,8 @@ function snapshot() {
 }
 
 function isReady() { return !!SNAP; }
+// Read-only view of the in-memory snapshot rows (null until loaded).
+function snapshotRows() { return SNAP; }
 
 /**
  * One-time, non-blocking backfill of school_district from the raw MLS
@@ -572,5 +574,5 @@ function warm() {
 
 module.exports = {
   applyLiveTokens, hasLiveTokens, computeStats, resolveToken, fmtValue, asOf,
-  polygonsForSlug, clearCache, warm, backfillSchoolDistrict, isReady, MIN_SAMPLE,
+  polygonsForSlug, clearCache, warm, backfillSchoolDistrict, isReady, MIN_SAMPLE, snapshotRows,
 };

@@ -83,25 +83,52 @@ const live = require('./liveStats');
 const METRO_SCOPE = 'city=' + AUSTIN_METRO_CITIES.join(',');
 const SALE_TYPES = ['Single Family Residence', 'Condominium', 'Townhouse', 'Duplex', 'Manufactured Home'];
 
-function closingsLast90() {
-  const cityPh = AUSTIN_METRO_CITIES.map(() => '?').join(',');
-  const typePh = SALE_TYPES.map(() => '?').join(',');
-  return listingDb.prepare(
-    `SELECT list_price, original_list_price FROM listings
-     WHERE standard_status = 'Closed' AND property_type = 'Residential'
-       AND property_sub_type IN (${typePh})
-       AND city IN (${cityPh})
-       AND list_price >= 75000
-       AND close_date >= date('now', '-90 days')`
-  ).all(...SALE_TYPES, ...AUSTIN_METRO_CITIES);
+// Closings in the last 90 days, for months-of-supply. Built in the background
+// in 400-row chunks with pauses and refreshed hourly. The single synchronous
+// query it replaces read every Closed row cold (2.3s locally, several times
+// that on Render) each time the 15-minute stats cache expired.
+let CLOSINGS = null;
+let closingsBusy = false;
+function refreshClosings() {
+  if (closingsBusy) return;
+  closingsBusy = true;
+  const cities = new Set(AUSTIN_METRO_CITIES);
+  const types = new Set(SALE_TYPES);
+  const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const pick = listingDb.prepare(
+    `SELECT rowid AS rid, list_price, original_list_price, property_type, property_sub_type, city, close_date
+     FROM listings WHERE standard_status = 'Closed' AND rowid > ? ORDER BY rowid LIMIT 400`);
+  const out = [];
+  let last = 0;
+  const step = () => {
+    try {
+      const rows = pick.all(last);
+      for (const r of rows) {
+        if (r.property_type === 'Residential' && types.has(r.property_sub_type) && cities.has(r.city)
+          && r.list_price >= 75000 && r.close_date && String(r.close_date).slice(0, 10) >= since) {
+          out.push({ list_price: r.list_price, original_list_price: r.original_list_price });
+        }
+      }
+      if (rows.length < 400) { CLOSINGS = out; closingsBusy = false; return; }
+      last = rows[rows.length - 1].rid;
+      setTimeout(step, 40);
+    } catch (e) {
+      console.warn('[ssrInject] closings refresh failed:', e.message);
+      closingsBusy = false;
+    }
+  };
+  setTimeout(step, 0);
 }
+setTimeout(refreshClosings, 90 * 1000).unref?.();
+setInterval(refreshClosings, 60 * 60 * 1000).unref?.();
+function closingsLast90() { return CLOSINGS; }
 
 function getMarketStats() {
   const s = live.computeStats(METRO_SCOPE);
   if (!s || s.medianPrice == null) return null; // snapshot still loading
   return cached('marketStats', STATS_TTL, () => {
     const totalActive = s.count;
-    const closed = closingsLast90();
+    const closed = closingsLast90() || []; // empty until the background pass finishes
     const closedLast90 = closed.length;
     // Months of supply = active inventory / average monthly closings.
     const rawSupply = closedLast90 > 0 ? totalActive / (closedLast90 / 3) : null;
@@ -158,23 +185,26 @@ function getMarketStats() {
 // data-neighborhood="<name>" attribute; we read every distinct name from
 // the HTML once, then COUNT active subdivisions LIKE each.
 function getNeighborhoodCounts(html) {
+  // Counted in memory from the liveStats snapshot. The old version ran one
+  // LIKE '%name%' COUNT per neighborhood (28 full scans of the active rows):
+  // 173s to render /neighborhoods locally, long enough on Render to fail the
+  // health check and get the process killed (2026-12-01).
+  const rows = live.snapshotRows();
+  if (!rows) return null; // snapshot still loading: serve static, don't cache
   return cached('neighborhoodCounts', STATS_TTL, () => {
     const re = /data-neighborhood="([^"]+)"/g;
     const names = new Set();
     let m;
     while ((m = re.exec(html)) !== null) names.add(m[1]);
+    const forSale = rows.filter(r => r.standard_status === 'Active' && r.mlg_can_view === 1
+      && r.property_type !== 'Residential Lease');
     const counts = {};
     for (const name of names) {
-      try {
-        const n = listingDb.prepare(
-          `SELECT COUNT(*) AS n FROM listings
-           WHERE standard_status = 'Active' AND mlg_can_view = 1
-             AND (subdivision_name LIKE ? OR city LIKE ? OR postal_code = ?)`
-        ).get('%' + name + '%', '%' + name + '%', name)?.n || 0;
-        counts[name] = n;
-      } catch {
-        counts[name] = 0;
-      }
+      const q = name.toLowerCase();
+      counts[name] = forSale.filter(r =>
+        (r.sub && r.sub.includes(q)) ||
+        String(r.city || '').toLowerCase().includes(q) ||
+        r.postal_code === name).length;
     }
     return counts;
   });
@@ -266,6 +296,10 @@ function renderHomepage(filePath) {
     html = replaceById(html, 'hf-dom', s.avgDom != null ? String(s.avgDom) : 'n/a');
     html = replaceById(html, 'pp-listings', fmtThousands(s.totalActive));
     html = replaceById(html, 'dr-count', fmtThousands(s.totalActive) + '+');
+    // Walks idx_listings_active_coords (status, visibility, contract date) newest
+    // first and stops at 3 matches. Without it SQLite read the photos column of
+    // every active listing and sorted them all: ~10s locally, a 40s event-loop
+    // freeze on Render that failed the health check (2026-12-01).
     // SSR the Recently Listed grid so Googlebot sees actual listing cards,
     // not "Loading listings…". Fetches 3 newest active residential listings.
     // Falls back silently to the client-side fetch if the DB query fails.
@@ -274,11 +308,12 @@ function renderHomepage(filePath) {
         SELECT listing_key, unparsed_address, city, postal_code, list_price,
                bedrooms_total, bathrooms_total, living_area, photos,
                listing_contract_date
-        FROM listings
+        FROM listings INDEXED BY idx_listings_active_coords
         WHERE standard_status = 'Active'
+          AND mlg_can_view = 1
+          AND latitude IS NOT NULL AND longitude IS NOT NULL
           AND list_price >= 250000
           AND property_sub_type IN ('Single Family Residence','Condominium','Townhouse')
-          AND mlg_can_view = 1
           AND unparsed_address IS NOT NULL
           AND photos IS NOT NULL AND photos != '[]' AND photos != ''
         ORDER BY listing_contract_date DESC
@@ -432,6 +467,7 @@ function renderBuyersSellers(filePath) {
 function renderNeighborhoods(filePath) {
   return renderWithCache(filePath, html => {
     const counts = getNeighborhoodCounts(html);
+    if (!counts) return null;
     for (const [name, n] of Object.entries(counts)) {
       const label = n === 0 ? 'See listings' : (n === 1 ? '1 home' : `${fmtThousands(n)} homes`);
       html = replaceByNeighborhood(html, name, label);
@@ -712,6 +748,6 @@ module.exports = {
   renderHomepage, renderBuyersSellers, renderNeighborhoods,
   getMarketStats, getNeighborhoodCounts, AUSTIN_METRO_CITIES,
   getNeighborhoodListings, renderNeighborhoodListingCardsHtml, renderNewConstruction,
-  invalidateAll,
+  invalidateAll, refreshClosings, closingsLast90,
   fmtTimestamp
 };
