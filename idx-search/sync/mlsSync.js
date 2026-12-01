@@ -313,14 +313,12 @@ async function syncListings(isInitial = false) {
   const lastTimestamp = syncState?.last_sync_timestamp;
 
   // Track which listings are truly NEW (not in DB before this sync) for Google Indexing
-  const existingKeys = new Set();
-  if (!isInitial && lastTimestamp) {
-    // Only track for incremental syncs (initial import would be thousands of URLs)
-    try {
-      const rows = db.prepare('SELECT listing_key FROM listings WHERE mlg_can_view = 1').all();
-      rows.forEach(r => existingKeys.add(r.listing_key));
-    } catch {}
-  }
+  // New-listing detection for the Indexing API ping. Incremental syncs only
+  // (an initial import would be thousands of URLs). Checks each incoming
+  // Active record by primary key; loading every visible key up front blocked
+  // the event loop ~8s on every 30-minute sync.
+  const trackNew = !isInitial && !!lastTimestamp;
+  const seenVisible = db.prepare('SELECT 1 FROM listings WHERE listing_key = ? AND mlg_can_view = 1');
   const newListings = [];
 
   let filterParts = [`OriginatingSystemName eq '${SYSTEM}'`];
@@ -353,9 +351,9 @@ async function syncListings(isInitial = false) {
       const mapped = records.map(mapListing);
 
       // Detect new listings before upserting
-      if (existingKeys.size > 0) {
+      if (trackNew) {
         for (const m of mapped) {
-          if (m.mlg_can_view && m.standard_status === 'Active' && !existingKeys.has(m.listing_key)) {
+          if (m.mlg_can_view && m.standard_status === 'Active' && !seenVisible.get(m.listing_key)) {
             newListings.push(m);
           }
         }
@@ -397,14 +395,11 @@ async function syncListings(isInitial = false) {
     updateSyncState.run(latestTimestamp, totalSynced);
   }
 
-  const missingR2 = db.prepare(`
-    SELECT COUNT(*) AS n FROM listings
-    WHERE mlg_can_view = 1
-      AND (photos_r2 IS NULL OR photos_r2 = '[]')
-      AND photos IS NOT NULL AND photos != '[]'
-  `).get();
-  const hiddenSuffix = totalHidden > 0 ? ` (${totalHidden} kept hidden — flapped MlgCanView=false)` : '';
-  console.log(`[SYNC] Done. Synced ${totalSynced} listings (${pageCount} pages)${hiddenSuffix}. Listings still missing R2 mirrors: ${missingR2.n}`);
+  // (A "listings missing R2 mirrors" COUNT used to run here just for this log
+  // line; it read the photo columns of every visible row and froze the event
+  // loop ~5-19s after every sync. Dropped.)
+  const hiddenSuffix = totalHidden > 0 ? ` (${totalHidden} kept hidden, flapped MlgCanView=false)` : '';
+  console.log(`[SYNC] Done. Synced ${totalSynced} listings (${pageCount} pages)${hiddenSuffix}.`);
 
   // Notify Google Indexing API of new listing pages (fire-and-forget, non-blocking)
   if (newListings.length > 0 && newListings.length <= 200) {
