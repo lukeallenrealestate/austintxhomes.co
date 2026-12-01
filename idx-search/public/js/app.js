@@ -2083,7 +2083,7 @@ function showMarkerInfo(pin, marker) {
 
   const content = `
     <div class="map-info-window">
-      ${photo ? `<img src="${photo}" alt="" style="width:100%;height:130px;object-fit:cover;" />` : ''}
+      ${photo ? `<img src="${photo}" alt="" style="width:100%;height:130px;object-fit:cover;" onerror="this.remove()" />` : ''}
       <div class="map-info-body">
         <div class="map-info-price">$${Number(pin.list_price).toLocaleString()}</div>
         <div class="map-info-details">${[beds, baths, sqft].filter(Boolean).join(' · ')}</div>

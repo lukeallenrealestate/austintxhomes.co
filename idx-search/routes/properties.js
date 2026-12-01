@@ -815,14 +815,14 @@ router.get('/map-bundle', (req, res) => {
       }
     }
 
-    // Pins: lightweight columns, up to 5000.
-    // photos and photos_r2 are pulled from the DB so we can extract the hero
-    // photo per pin, but the FULL arrays are dropped before sending to the
-    // client - pins only need one image for the info-window thumbnail.
+    // Pins: lightweight columns, up to 5000. The photo columns are NOT read:
+    // the full arrays spill onto overflow pages, and reading them for 5000
+    // pins cost ~2s cold, freezing the event loop (2026-12-01 stall log).
+    // Each pin's hero image goes through the photo route, which 302s to R2.
     let pins = db.prepare(`
       SELECT listing_key, list_price, latitude, longitude, standard_status,
              bedrooms_total, bathrooms_total, living_area, unparsed_address,
-             city, postal_code, photos, photos_r2
+             city, postal_code
       FROM listings WHERE ${where} LIMIT 5000
     `).all(values);
 
@@ -830,17 +830,8 @@ router.get('/map-bundle', (req, res) => {
       pins = pins.filter(p => pointInPolygon(p.latitude, p.longitude, polygonArr));
     }
 
-    // Replace each pin's full photos array with a single `photo` field (hero
-    // only). For 5000 pins with 30 photos each, this drops payload from
-    // ~7 MB to ~500 KB. The info-window only ever shows photo[0]; the full
-    // photo set loads when the user clicks through to /property/{key}.
-    pins = pins.map(p => {
-      const photos = tryParse(p.photos, []);
-      const r2Photos = tryParse(p.photos_r2, []);
-      const resolved = resolvePhotos(photos, p.listing_key, r2Photos);
-      const { photos: _drop1, photos_r2: _drop2, ...rest } = p;
-      return { ...rest, photo: resolved[0] || null };
-    });
+    // Single hero `photo` per pin; the info window hides it if the route 404s.
+    pins = pins.map(p => ({ ...p, photo: `/api/properties/photos/${p.listing_key}/0` }));
 
     // Cards: full columns, paginated
     let total;
