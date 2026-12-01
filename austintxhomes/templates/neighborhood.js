@@ -27,6 +27,22 @@ module.exports = function renderNeighborhoodPage(n) {
   const today = new Date().toISOString().slice(0, 10);
   const todayHuman = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
+  // Hand-built "<area>-realtor" pages (data/neighborhood-realtor-content.js)
+  // had almost no inbound links. Link each from its own neighborhood page, and
+  // the sub-areas without one from the neighborhood that contains them.
+  const REALTOR_SUBAREAS = {
+    tarrytown: ['pemberton-heights', 'old-west-austin', 'deep-eddy'],
+    clarksville: ['old-west-austin', 'pemberton-heights'],
+    'east-austin': ['east-cesar-chavez', 'holly', 'chestnut', 'govalle'],
+    'hyde-park': ['north-loop', 'west-campus'],
+    'bouldin-creek': ['rainey-street'],
+  };
+  const realtorContent = require('../data/neighborhood-realtor-content');
+  const specialistLinks = [n.slug, ...(REALTOR_SUBAREAS[n.slug] || [])]
+    .filter((s, i, arr) => realtorContent[s] && arr.indexOf(s) === i)
+    .map(s => `<a class="nearby-card" href="/${s}-realtor">${realtorContent[s].name} buyer and seller guide →</a>`)
+    .join('');
+
   const nearbyLinks = require('../lib/nearbyLinks')(n).map(l =>
   `<a class="nearby-card" href="${l.href}">${l.name} →</a>`
   ).join('');
@@ -480,6 +496,8 @@ module.exports = function renderNeighborhoodPage(n) {
   <p class="section-eyebrow">Also Consider</p>
   <h2 class="section-title" style="font-size:32px">Nearby <em>Neighborhoods</em></h2>
   <div class="nearby-grid">${nearbyLinks}</div>
+  ${specialistLinks ? `<p class="section-eyebrow" style="margin-top:36px">Block-by-Block Guides</p>
+  <div class="nearby-grid">${specialistLinks}</div>` : ''}
   </div>
   </section>
 
