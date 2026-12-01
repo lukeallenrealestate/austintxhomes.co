@@ -1907,7 +1907,7 @@ module.exports = {
   area: 'Lake LBJ / Highland Lakes',
   city: 'Horseshoe Bay',
   geoPlace: 'Horseshoe Bay, Texas',
-  title: 'Horseshoe Bay TX Homes for Sale | Lake LBJ Real Estate',
+  title: 'Living in Horseshoe Bay TX: Lake LBJ Neighborhood Guide | Luke Allen',
   metaDescription: 'Homes for sale in Horseshoe Bay, TX. Luxury Lake LBJ waterfront, RTJ golf course homes, and Hill Country resort properties. Updated daily from MLS.',
   h1: 'Homes for Sale in Horseshoe Bay, TX',
   tagline: 'Texas Hill Country\'s premier lakefront resort community',

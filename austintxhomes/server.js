@@ -1505,7 +1505,10 @@ app.get('/austin-multifamily-market-report', (_req, res) => res.sendFile(path.jo
 app.get('/new-construction',  (_req, res) => res.sendFile(path.join(__dirname, 'public/site/new-construction.html')));
 app.get('/austin-relocation-specialist', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/austin-relocation-specialist.html')));
 app.get('/new-construction-specialist-austin-tx', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/new-construction-specialist-austin-tx.html')));
-app.get('/new-construction-homes-for-sale-austin-tx', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/new-construction-homes-for-sale-austin-tx.html')));
+app.get('/new-construction-homes-for-sale-austin-tx', (_req, res) => {
+  res.set('Content-Type', 'text/html; charset=utf-8');
+  res.send(ssrInject.renderNewConstruction(path.join(__dirname, 'public/site/new-construction-homes-for-sale-austin-tx.html')));
+});
 app.get('/first-time-buyers', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/first-time-buyers.html')));
 app.get('/investment-properties', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/investment-properties.html')));
 app.get('/luxury-homes',          (_req, res) => res.sendFile(path.join(__dirname, 'public/site/luxury-homes.html')));

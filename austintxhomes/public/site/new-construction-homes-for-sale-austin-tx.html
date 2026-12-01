@@ -663,9 +663,9 @@ function cardHTML(p) {
  const price = p.list_price ? '$' + Number(p.list_price).toLocaleString() : 'Contact for price';
  const addr = escapeHtml(p.unparsed_address || 'Address unavailable');
  const city = [p.city, p.postal_code].filter(Boolean).join(', ');
- const beds = p.bedrooms_total != null ? p.bedrooms_total : ', ';
- const baths = p.bathrooms_total != null ? p.bathrooms_total : ', ';
- const sqft = p.living_area ? Number(p.living_area).toLocaleString() : ', ';
+ const beds = p.bedrooms_total != null ? p.bedrooms_total : 'N/A';
+ const baths = p.bathrooms_total != null ? p.bathrooms_total : 'N/A';
+ const sqft = p.living_area ? Number(p.living_area).toLocaleString() : 'N/A';
  return `<a class="listing-card" data-key="${escapeHtml(p.listing_key)}" href="/property/${escapeHtml(p.listing_key)}">
  <img class="listing-img" src="${photo}" alt="${addr}" loading="lazy"
  onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'listing-img-fallback',textContent:'Photo coming soon'}))" />

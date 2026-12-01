@@ -656,6 +656,51 @@ function renderNeighborhoodListingCardsHtml(listings, fallbackName) {
   }).join('\n');
 }
 
+// /new-construction-homes-for-sale-austin-tx loads every card from the API in
+// the browser, so crawlers saw a 288-word shell. Bake the count and the first
+// 24 homes into the HTML in the page's own card markup (the client re-renders
+// the same cards, so nothing shifts). Same filter as the page's fetch.
+function renderNewConstruction(filePath) {
+  return renderWithCache(filePath, html => {
+    const where = `standard_status = 'Active' AND mlg_can_view = 1
+      AND property_type NOT LIKE '%Lease%' AND city = 'Austin'
+      AND year_built >= 2026 AND new_construction_yn = 1 AND list_price >= 200000`;
+    const total = listingDb.prepare(`SELECT COUNT(*) AS n FROM listings WHERE ${where}`).get().n;
+    if (!total) return null;
+    const rows = listingDb.prepare(`SELECT listing_key, list_price, unparsed_address, city, postal_code,
+        bedrooms_total, bathrooms_total, living_area, photos
+      FROM listings WHERE ${where} ORDER BY modification_timestamp DESC LIMIT 24`).all();
+    const na = v => (v == null || v === '' ? 'N/A' : v);
+    const cards = rows.map(p => {
+      const addr = p.unparsed_address || 'Address unavailable';
+      const slug = slugify(p.unparsed_address);
+      const href = slug ? `/homes/${slug}--${p.listing_key}` : `/homes/${p.listing_key}`;
+      const price = p.list_price ? '$' + Number(p.list_price).toLocaleString('en-US') : 'Contact for price';
+      const cityZip = [p.city, p.postal_code].filter(Boolean).join(', ');
+      const sqft = p.living_area ? Number(p.living_area).toLocaleString('en-US') : 'N/A';
+      return `<a class="listing-card" data-key="${escAttr(p.listing_key)}" href="${escAttr(href)}">
+ <img class="listing-img" src="/api/properties/photos/${escAttr(p.listing_key)}/0" alt="${escAttr(addr)}" loading="lazy" />
+ <div class="listing-body">
+ <span class="listing-badge">New 2026</span>
+ <div class="listing-price">${escAttr(price)}</div>
+ <div class="listing-addr">${escAttr(addr)}<br>${escAttr(cityZip)}</div>
+ <div class="listing-stats">
+ <span><strong>${escAttr(na(p.bedrooms_total))}</strong> bd</span>
+ <span><strong>${escAttr(na(p.bathrooms_total))}</strong> ba</span>
+ <span><strong>${escAttr(sqft)}</strong> sqft</span>
+ </div>
+ </div>
+ </a>`;
+    }).join('\n');
+    const loading = '<div class="loading">Loading new construction homes…</div>';
+    if (!html.includes(loading)) return null;
+    html = html.replace(loading, cards);
+    html = html.replace('<strong id="visible-count">, </strong>', `<strong id="visible-count">${rows.length}</strong>`)
+               .replace('<span id="total-count"></span>', `<span id="total-count">${fmtThousands(total)}</span>`);
+    return html;
+  });
+}
+
 // Manual cache bust — useful from a /admin/refresh-ssr endpoint or after
 // an MLS sync if the operator wants the new numbers immediately.
 function invalidateAll() {
@@ -666,7 +711,7 @@ function invalidateAll() {
 module.exports = {
   renderHomepage, renderBuyersSellers, renderNeighborhoods,
   getMarketStats, getNeighborhoodCounts, AUSTIN_METRO_CITIES,
-  getNeighborhoodListings, renderNeighborhoodListingCardsHtml,
+  getNeighborhoodListings, renderNeighborhoodListingCardsHtml, renderNewConstruction,
   invalidateAll,
   fmtTimestamp
 };
