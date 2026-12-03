@@ -93,7 +93,15 @@ const SEARCH_COLUMNS = [
   'days_on_market','listing_contract_date','close_date','close_price',
   'modification_timestamp','mlg_can_view','photos','photos_r2',
   'pool_features','waterfront_yn','new_construction_yn','stories','parking_total',
-  'association_fee','association_fee_frequency','tax_annual_amount','builder_name'
+  'association_fee','association_fee_frequency','tax_annual_amount','builder_name',
+  // Price history. These three have been stored since the price-history
+  // migration and were never exposed here, which is worse than it sounds: a
+  // consumer reading `original_list_price` off a search row got `undefined`,
+  // and `undefined > list_price` is false, so every listing counted as never
+  // having cut its price. The answer came back as a confident zero rather
+  // than as missing data. Null still means "the feed did not say", so a
+  // consumer must count only rows where the field is present.
+  'original_list_price','previous_list_price','price_change_timestamp'
 ].join(', ');
 
 // Return R2 URLs where available (direct Cloudflare edge), else fall back to local proxy
