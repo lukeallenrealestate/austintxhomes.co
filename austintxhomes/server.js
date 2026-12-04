@@ -1884,6 +1884,7 @@ app.get('/east-austin-market-report', (_req, res) => res.sendFile(path.join(__di
 // ── Money-keyword landing pages (SEO — targets specific high-intent Austin agent searches) ──
 app.get('/best-real-estate-agents-austin-tx',                    (_req, res) => res.sendFile(path.join(__dirname, 'public/site/best-real-estate-agents-austin-tx.html')));
 app.get('/best-realtor-in-austin-tx', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/best-realtor-in-austin-tx.html')));
+app.get('/luxury-realtor-austin', (_req, res) => res.sendFile(path.join(__dirname, 'public/site/luxury-realtor-austin.html')));
 app.get('/top-austin-real-estate-agencies',                       (_req, res) => res.sendFile(path.join(__dirname, 'public/site/top-austin-real-estate-agencies.html')));
 app.get('/top-producing-realtors-austin',                         (_req, res) => res.sendFile(path.join(__dirname, 'public/site/top-producing-realtors-austin.html')));
 app.get('/best-real-estate-agents-first-time-buyers-austin',      (_req, res) => res.sendFile(path.join(__dirname, 'public/site/best-real-estate-agents-first-time-buyers-austin.html')));
