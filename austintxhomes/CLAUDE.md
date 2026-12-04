@@ -45,7 +45,7 @@ Every page needs **at minimum** a `RealEstateAgent` schema block with the full s
   "aggregateRating": {
     "@type": "AggregateRating",
     "ratingValue": "5.0",
-    "reviewCount": "41",
+    "reviewCount": "43",
     "bestRating": "5",
     "worstRating": "1"
   },
@@ -58,7 +58,7 @@ Every page needs **at minimum** a `RealEstateAgent` schema block with the full s
 }
 ```
 
-> **When to update `reviewCount`:** Luke currently has 41 five-star Google reviews (verified from Google Business Profile on 2026-11-06). Update this number whenever he gets more reviews.
+> **When to update `reviewCount`:** Luke currently has 43 five-star Google reviews (Luke confirmed 2026-12-03). Update this number whenever he gets more reviews.
 
 #### Additional schema by page type:
 - **All pages** → `BreadcrumbList` (shows breadcrumb path in Google search results)
@@ -402,5 +402,5 @@ Neighborhood data lives in `data/neighborhoods.js`. New neighborhoods go there, 
 - LinkedIn: https://www.linkedin.com/in/lukeallentx/
 - Instagram: https://www.instagram.com/lukeallenrealty/
 - TikTok: https://www.tiktok.com/@austintxapartments
-- Google Reviews: 41 five-star reviews, 5.0 rating (update when this changes; last verified 2026-11-06)
+- Google Reviews: 43 five-star reviews, 5.0 rating (update when this changes; last confirmed by Luke 2026-12-03)
 - OG image: https://austintxhomes.co/images/luke-allen.jpg

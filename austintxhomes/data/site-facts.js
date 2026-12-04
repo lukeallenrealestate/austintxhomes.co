@@ -15,8 +15,8 @@ module.exports = {
   site: 'https://austintxhomes.co',
   googleProfile: 'https://share.google/hETte82InqUPvWeNC',
   rating: '5.0',
-  reviewCount: 41,
-  reviewsVerified: '2026-11-06',
+  reviewCount: 43,
+  reviewsVerified: '2026-12-03',
   fullTimeSince: 2019,
   education: 'Management degree, The University of Texas at Austin McCombs School of Business',
 };

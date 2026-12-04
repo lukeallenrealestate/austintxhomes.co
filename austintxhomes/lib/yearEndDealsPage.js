@@ -253,7 +253,7 @@ function renderPage() {
       email: 'Luke@austinmdg.com',
       image: 'https://austintxhomes.co/images/luke-allen.jpg',
       address: { '@type': 'PostalAddress', addressLocality: 'Austin', addressRegion: 'TX', postalCode: '78701', addressCountry: 'US' },
-      aggregateRating: { '@type': 'AggregateRating', ratingValue: '5.0', reviewCount: '41', bestRating: '5', worstRating: '1' },
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: '5.0', reviewCount: '43', bestRating: '5', worstRating: '1' },
       priceRange: '$275,000 to $2,000,000'
     },
     {
@@ -538,7 +538,7 @@ function renderPage() {
   <div class="meet-text">
    <div class="k">Who runs the negotiation</div>
    <h2>Luke Allen</h2>
-   <p class="title-line"><strong>Austin New Construction Realtor</strong> &middot; TREC #788149 &middot; 5.0 across 41 Google reviews</p>
+   <p class="title-line"><strong>Austin New Construction Realtor</strong> &middot; TREC #788149 &middot; 5.0 across 43 Google reviews</p>
    <p>Luke represents buyers at all eight major Austin production builders (David Weekley, Taylor Morrison, Pulte, DR Horton, Lennar, Highland, Perry, Meritage). Year-end negotiation is a specific skill: which builders will discount base price, which will only move on incentive, which standing-inventory homes carry the biggest stacks. Luke tracks current incentive postures weekly.</p>
    <div class="meet-contact">
     <a href="tel:+12547182567">(254) 718-2567</a>

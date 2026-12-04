@@ -178,7 +178,7 @@ function renderBuilderInventoryPage(slug) {
     email: 'Luke@austinmdg.com',
     image: 'https://austintxhomes.co/images/luke-allen.jpg',
     address: { '@type': 'PostalAddress', addressLocality: 'Austin', addressRegion: 'TX', postalCode: '78701', addressCountry: 'US' },
-    aggregateRating: { '@type': 'AggregateRating', ratingValue: '5.0', reviewCount: '30', bestRating: '5', worstRating: '1' },
+    aggregateRating: { '@type': 'AggregateRating', ratingValue: '5.0', reviewCount: '43', bestRating: '5', worstRating: '1' },
     priceRange: b.priceBand
   });
 
@@ -393,7 +393,7 @@ function renderBuilderInventoryPage(slug) {
   <div class="meet-text">
    <div class="k">Who represents you</div>
    <h2>Luke Allen</h2>
-   <p class="title-line"><strong>${escHtml(b.name)} Buyer Representation</strong> &middot; TREC #788149 &middot; 5.0 across 41 Google reviews</p>
+   <p class="title-line"><strong>${escHtml(b.name)} Buyer Representation</strong> &middot; TREC #788149 &middot; 5.0 across 43 Google reviews</p>
    <p>${escHtml(b.meetParagraph || '')}</p>
    <div class="meet-contact">
     <a href="tel:+12547182567">(254) 718-2567</a>
