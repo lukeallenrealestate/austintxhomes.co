@@ -124,6 +124,7 @@
   <div class="sf-col-head">Services</div>
   <ul class="sf-links">
   <li><a href="/buy">Buy a Home in Austin</a></li>
+  <li><a href="/buyers-agent-austin-texas">Buyers Agent Austin Texas</a></li>
   <li><a href="/homes-with-pool-austin">Homes with Pool in Austin</a></li>
   <li><a href="/sell">Sell Your Austin Home</a></li>
   <li><a href="/what-is-my-home-worth">What Is My Home Worth?</a></li>
