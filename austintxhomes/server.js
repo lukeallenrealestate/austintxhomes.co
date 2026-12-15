@@ -1355,139 +1355,31 @@ app.get('/moving-from-florida-to-austin', (_req, res) => res.sendFile(path.join(
 /**
  * /assumable-mortgage-homes-austin
  *
- * SSR route: reads the template, queries the ACTRIS DB for Active listings
- * whose public_remarks mention "assumable", parses the disclosed rate out
- * of the remarks, renders the listing cards, and substitutes them into the
- * template markers. Sorted by lowest disclosed rate by default; ?sort=
- * accepts rate | price-asc | price-desc.
- *
- * The rate parser is intentionally conservative — it only pulls a value
- * when it appears near "assumable" or a loan-type keyword, and only when
- * the resulting rate is a plausible sub-market rate (under 6.5%). Rates
- * above that get shown as "rate not disclosed" so a listing that just
- * mentions a market-rate number in a different context does not fake a
- * rate on the card.
+ * Live list of Austin metro homes whose MLS remarks advertise an assumable
+ * mortgage. All data work lives in lib/assumableHomes.js: the remarks scan
+ * runs in background steps and is cached, so this route never waits on
+ * SQLite. (The earlier version ran a multi-second LIKE scan inside the
+ * request and published the lowest percentage it found as the loan rate.)
  */
+const assumableHomes = require('./lib/assumableHomes');
+// Start the first background scan a couple of minutes after boot, clear of the
+// startup sync. Later refreshes are triggered by page requests.
+setTimeout(() => { try { assumableHomes.warm(); } catch (e) { console.warn('[assumable] warm failed:', e.message); } }, 150_000);
 app.get('/assumable-mortgage-homes-austin', (req, res) => {
+  // Old ?sort= variants are now handled in the browser. One URL, one page.
+  if (Object.keys(req.query).length) return res.redirect(301, '/assumable-mortgage-homes-austin');
+  const file = path.join(__dirname, 'public/site/assumable-mortgage-homes-austin.html');
   try {
-    const listingDb = require(path.join(__dirname, '..', 'idx-search', 'db', 'database'));
-    const db = listingDb.db || listingDb;
-    const sort = req.query.sort || 'rate';
-
-    const rows = db.prepare(`
-      SELECT listing_key, unparsed_address, city, postal_code, list_price,
-             bedrooms_total, bathrooms_total, living_area, photos, public_remarks
-      FROM listings
-      WHERE standard_status = 'Active'
-        AND public_remarks LIKE '%assumable%'
-        AND list_price > 0
-      LIMIT 500
-    `).all();
-
-    function parseRate(remarks) {
-      if (!remarks) return null;
-      // Find rates near assumable / VA / FHA / USDA keywords, plausible range 1.5%-6.5%
-      const rateRe = /(\d(?:\.\d{1,3})?)\s*%/g;
-      const lower = remarks.toLowerCase();
-      const matches = [];
-      let m;
-      while ((m = rateRe.exec(remarks)) !== null) {
-        const val = parseFloat(m[1]);
-        if (!(val >= 1.5 && val <= 6.5)) continue;
-        // Check proximity to assumable/loan-type keywords (within 120 chars either side)
-        const pos = m.index;
-        const window = lower.slice(Math.max(0, pos - 120), Math.min(lower.length, pos + 120));
-        if (/(assumable|assumption|assume|\bva\b|\bfha\b|\busda\b|loan|rate|mortgage)/.test(window)) {
-          matches.push(val);
-        }
-      }
-      if (!matches.length) return null;
-      return Math.min(...matches);
-    }
-
-    function detectLoanType(remarks) {
-      if (!remarks) return null;
-      const r = remarks.toUpperCase();
-      if (/\bVA\b/.test(r) && /(ASSUMABLE|ASSUMPTION|ASSUME)/.test(r)) return 'VA';
-      if (/\bFHA\b/.test(r) && /(ASSUMABLE|ASSUMPTION|ASSUME)/.test(r)) return 'FHA';
-      if (/\bUSDA\b/.test(r) && /(ASSUMABLE|ASSUMPTION|ASSUME)/.test(r)) return 'USDA';
-      return null;
-    }
-
-    const enriched = rows.map(l => ({
-      ...l,
-      rate: parseRate(l.public_remarks),
-      loantype: detectLoanType(l.public_remarks),
-    }));
-
-    let sorted = enriched.slice();
-    if (sort === 'price-asc') {
-      sorted.sort((a, b) => a.list_price - b.list_price);
-    } else if (sort === 'price-desc') {
-      sorted.sort((a, b) => b.list_price - a.list_price);
-    } else {
-      // rate: rates first (ascending), then no-rate listings by price ascending
-      sorted.sort((a, b) => {
-        if (a.rate != null && b.rate != null) return a.rate - b.rate;
-        if (a.rate != null) return -1;
-        if (b.rate != null) return 1;
-        return a.list_price - b.list_price;
-      });
-    }
-
-    const top = sorted.slice(0, 60);
-
-    function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-'); }
-
-    const cards = top.map(l => {
-      const addr = [l.unparsed_address, l.city].filter(Boolean).join(', ').trim();
-      const stats = [
-        l.bedrooms_total ? `${l.bedrooms_total} bd` : null,
-        l.bathrooms_total ? `${l.bathrooms_total} ba` : null,
-        l.living_area ? `${Number(l.living_area).toLocaleString()} sqft` : null,
-      ].filter(Boolean).join(' · ');
-      let photoUrl = '';
-      try {
-        const photos = JSON.parse(l.photos || '[]');
-        if (photos.length) photoUrl = `/api/properties/photos/${l.listing_key}/0`;
-      } catch (_) {}
-      const href = `/homes/${slug(l.unparsed_address)}--${l.listing_key}`;
-      const rateBadge = l.rate != null
-        ? `<span class="lc-rate-badge">${l.rate}% rate</span>`
-        : `<span class="lc-rate-badge no-rate">Rate not disclosed</span>`;
-      const loantypeBadge = l.loantype
-        ? `<span class="lc-loantype-badge">${esc(l.loantype)}</span>`
-        : '';
-      return `<a class="listing-card" href="${href}">
-      <div class="lc-img">${photoUrl ? `<img src="${photoUrl}" alt="${esc(addr)}" loading="lazy" />` : ''}${rateBadge}${loantypeBadge}</div>
-      <div class="lc-body">
-        <div class="lc-price">$${Number(l.list_price).toLocaleString()}</div>
-        <div class="lc-addr">${esc(addr)}</div>
-        <div class="lc-stats"><span>${esc(stats)}</span></div>
-      </div>
-    </a>`;
-    }).join('\n');
-
-    const noInventory = `<div class="no-inventory" style="grid-column:1/-1"><strong>No active assumable listings in the feed right now.</strong>Assumable inventory turns over fast. Sign up below and I will email you as soon as new inventory hits the MLS.</div>`;
-
-    const now = new Date();
-    const updatedStr = now.toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';
-    const lastmodIso = now.toISOString().slice(0, 10);
-
-    let html = fs.readFileSync(path.join(__dirname, 'public/site/assumable-mortgage-homes-austin.html'), 'utf8');
-    html = html
-      .replace(/__ACTIVE_COUNT__/g, String(enriched.length))
-      .replace(/__UPDATED__/g, esc(updatedStr))
-      .replace(/__LASTMOD__/g, lastmodIso)
-      .replace('<!-- __ASSUMABLE_LISTINGS__ -->', cards || noInventory);
-
+    const out = assumableHomes.render(fs.readFileSync(file, 'utf8'));
     res.set('Content-Type', 'text/html; charset=utf-8');
-    res.set('Cache-Control', 'public, max-age=900'); // 15 min
-    res.send(html);
+    // Before the first background scan finishes the page has no list yet:
+    // never let that copy be cached.
+    res.set('Cache-Control', out.ready ? 'public, max-age=300, s-maxage=900' : 'no-store');
+    const d = PAGE_DATES['assumable-mortgage-homes-austin.html'];
+    res.send(injectAuthorBlock(out.html, d ? new Date(d + 'T12:00:00-06:00') : null));
   } catch (e) {
-    console.warn('[assumable-mortgage-homes-austin] SSR failed, sending static template:', e.message);
-    res.sendFile(path.join(__dirname, 'public/site/assumable-mortgage-homes-austin.html'));
+    console.error('[assumable-mortgage-homes-austin]', e.message);
+    res.status(500).send('Server error');
   }
 });
 
