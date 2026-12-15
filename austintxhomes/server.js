@@ -54,6 +54,11 @@ process.on('unhandledRejection', (reason) => {
 const app = express();
 
 // Event-loop stall monitor (see lib/loopMonitor.js). No log text or query strings.
+app.get('/api/health/photos', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try { res.json(require('../idx-search/sync/photoMirror').report()); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/api/health/loop', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(loopMonitor.report());
@@ -63,7 +68,7 @@ const IDX_PUBLIC = path.join(__dirname, '../idx-search/public');
 
 // MLS sync + alert engine (merged — now runs in this process)
 const {
-  syncListings, refreshPhotos, syncClosedLeases, syncClosedSales,
+  syncListings, syncClosedLeases, syncClosedSales,
   syncInvisibleActive, syncClosedResidential, backfillStoriesFromLevels,
 } = require('../idx-search/sync/mlsSync');
 const { runAlertJob, runFavoritePriceDropJob } = require('../idx-search/services/alertJob');
@@ -504,17 +509,15 @@ setTimeout(() => {
   }
 }, 60_000);
 
-// Bulk photo URL refresh — once per hour at :05.
-// MLS signed URLs expire in ~1 hour, so daily refresh left 22+ hours of stale
-// URLs per cycle and the backfill burned its rate budget retrying them. The
-// shared throttle() now bounds RPS at 1.667 across all paths, so hourly is
-// safe (it was the unbounded refresh + concurrent-path collisions that
-// crushed the server before, not the cadence itself).
-// maybeBulkUrlRefresh in photoBackfill.js also fires this from the post-sync
-// hook every ~55 min as a backup since Replit's cron isn't always reliable.
-cron.schedule('5 * * * *', () => {
-  refreshPhotos().catch(console.error);
+// Listing photos. photoMirror copies each photo to R2 once, visitors first; this
+// keeps its background queue topped up. photoHealth checks what visitors see
+// every 15 minutes and emails the owner when something is broken.
+const photoMirror = require('../idx-search/sync/photoMirror');
+const photoHealth = require('../idx-search/sync/photoHealth');
+cron.schedule('*/3 * * * *', () => {
+  try { photoMirror.backfill(); } catch (e) { console.error('[PHOTOS] backfill failed:', e.message); }
 });
+cron.schedule('7,22,37,52 * * * *', () => { photoHealth.tick(); });
 
 // Email alerts for saved searches — every hour at :30
 cron.schedule('30 * * * *', () => {
@@ -526,25 +529,6 @@ cron.schedule('30 * * * *', () => {
 // bursts) but still catches drops the same hour they land.
 cron.schedule('45 * * * *', () => {
   runFavoritePriceDropJob().catch(console.error);
-});
-
-// Photo backfill — runs every hour at :22, in the quiet window after the
-// :05 URL refresh finishes (~:20) and before the :30 MLS sync starts.
-// The old post-sync hook in mlsSync.js stays disabled — we trigger backfill
-// from here instead so it's rate-limited independently and can't cascade.
-// Combined with the failure-fast logic (failed_permanent immediately when
-// the on-demand refresh ALSO 4xx's) and the 3s fetch timeout, this should
-// stay well under 30 min per batch even when MLS is slow.
-cron.schedule('22 * * * *', () => {
-  console.log('[BACKFILL] Scheduled hourly batch starting...');
-  try {
-    const photoBackfill = require('../idx-search/sync/photoBackfill');
-    photoBackfill.runBatch('scheduled').catch(err => {
-      console.warn('[BACKFILL] scheduled batch failed:', err.message);
-    });
-  } catch (e) {
-    console.warn('[BACKFILL] scheduled load failed:', e.message);
-  }
 });
 
 // Weekly Sienna scraper — Mondays at 6:00am server time (before market report at 9am)
@@ -2211,38 +2195,6 @@ app.use(express.static(IDX_PUBLIC, {
   }
 }));
 
-// Bulk upload disk-cached photos to R2 — runs once on startup to migrate existing cache
-// Processes up to 200 files per boot so it doesn't slow startup
-async function bulkUploadDiskCacheToR2() {
-  if (!r2Service.isEnabled()) return;
-  let files;
-  try { files = fs.readdirSync(PHOTO_CACHE_DIR).filter(f => f.endsWith('.jpg')); }
-  catch { return; }
-  if (!files.length) return;
-
-  console.log(`[R2] Bulk upload: ${files.length} disk-cached photos to migrate`);
-  let uploaded = 0, skipped = 0;
-  const LIMIT = 200;
-
-  for (const file of files.slice(0, LIMIT)) {
-    // filename format: {listingKey}-{idx}.jpg
-    const m = file.match(/^(.+)-(\d+)\.jpg$/);
-    if (!m) continue;
-    const [, listingKey, idxStr] = m;
-    const photoIdx = parseInt(idxStr);
-    try {
-      const buffer = fs.readFileSync(path.join(PHOTO_CACHE_DIR, file));
-      await r2Service.uploadPhoto(listingKey, photoIdx, buffer, 'image/jpeg');
-      uploaded++;
-    } catch (e) {
-      skipped++;
-    }
-    // Small delay to avoid hammering R2 API
-    await new Promise(r => setTimeout(r, 50));
-  }
-  console.log(`[R2] Bulk upload done: ${uploaded} uploaded, ${skipped} skipped`);
-}
-
 // Fallback: any /site/*.html request
 app.get('/site/:page', (req, res) => {
   const file = path.join(__dirname, 'public/site', req.params.page);
@@ -2294,11 +2246,6 @@ setImmediate(() => {
     console.error('[SYNC] startup check failed:', e.message);
   }
 });
-
-// Drain disk photo cache to R2 (background — uploads ~100 cached files per boot)
-if (r2Service.isEnabled()) {
-  setTimeout(() => bulkUploadDiskCacheToR2().catch(console.error), 5000);
-}
 
 // Auto-recover photos_r2 column if Replit Publish wiped it. Heuristic: if many
 // listings have populated photos but few have photos_r2 mirrors, the column

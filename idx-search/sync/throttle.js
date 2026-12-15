@@ -1,80 +1,71 @@
-// Shared MLS GRID rate limiter — used by mlsSync.js, photoBackfill.js, AND the
-// photo proxy in routes/properties.js. All MLS-bound requests share this budget
-// to stay under the 2 RPS limit and avoid suspension.
+// Shared MLS GRID rate limiter. Every request to api.mlsgrid.com or
+// media.mlsgrid.com from this process goes through throttle(): the listing
+// sync, the photo mirror, everything.
+//
+// MLS GRID limits (docs.mlsgrid.com, "Rate Limits"): 2 requests per second at
+// all times, 7,200 an hour, 40,000 in 24 hours. Going over suspends the token
+// for up to an hour. The token is shared with the sibling sites' sync jobs, so
+// this process stays at half the per-second limit.
 
-let lastRequestTime = 0;
+const MIN_DELAY_MS = 1000;
+const RATE_LIMIT_BACKOFF_MS = 15 * 60 * 1000; // photo work pauses this long after the token is refused
+
 let lastRateLimitTime = 0;
-const MIN_DELAY_MS = 600; // ~1.6 RPS, well under MLS GRID's 2 RPS cap
-const RATE_LIMIT_BACKOFF_MS = 30 * 60 * 1000; // backfill pauses for 30 min after a 429
+let lastSentAt = 0;
+let line = Promise.resolve();
 
-async function throttle() {
-  const elapsed = Date.now() - lastRequestTime;
-  if (elapsed < MIN_DELAY_MS) {
-    await new Promise(r => setTimeout(r, MIN_DELAY_MS - elapsed));
-  }
-  lastRequestTime = Date.now();
+// Callers stand in one line, and each is let go at least MIN_DELAY_MS after the
+// previous one was ACTUALLY let go. Two earlier designs failed here:
+//   * everyone read a shared "last request" time, slept 600ms and went, so
+//     twenty photo requests arriving together left together. One search page of
+//     new listings got the token suspended ("20.0 requests per second",
+//     2026-12-14);
+//   * handing out future time slots looks right but bunches up too: if the
+//     server stalls for 4 seconds, four slots come due at once.
+function throttle() {
+  line = line.then(async () => {
+    const wait = lastSentAt + MIN_DELAY_MS - Date.now();
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    lastSentAt = Date.now();
+    callTimes.push(lastSentAt);
+  });
+  return line;
 }
 
-// Called whenever MLS returns a 429. Triggers a 30-min pause on the backfill
-// AND tells the photo proxy to stop hitting MLS until things cool off.
+// Called when the API itself returns 429 (token suspended). NOT for a 429 on a
+// single photo download: since 2026-09-08 that usually means the same photo was
+// already downloaded within the hour, and says nothing about the token.
+let rateLimitEvents = [];
 function recordRateLimit() {
   lastRateLimitTime = Date.now();
+  rateLimitEvents.push(lastRateLimitTime);
+  if (rateLimitEvents.length > 500) rateLimitEvents = rateLimitEvents.slice(-250);
 }
-
 function isRecentlyRateLimited() {
   return (Date.now() - lastRateLimitTime) < RATE_LIMIT_BACKOFF_MS;
 }
+function rateLimitsSince(ms) {
+  const floor = Date.now() - ms;
+  return rateLimitEvents.filter(t => t > floor).length;
+}
 
-// Two-bucket hourly cap. All MLS-bound calls (sync, backfill, proxy, on-demand
-// refresh) record to the same sliding-window timestamp list, but two different
-// thresholds gate two different code paths:
-//
-//   MLS_HOURLY_CAP (1500) — hard ceiling. The user-facing photo proxy stops
-//     hitting MLS at this number. We're well under MLS's 7,200/hr warning and
-//     the daily 1500×24 = 36,000 stays under their 40,000/day rolling warning.
-//
-//   BACKFILL_HOURLY_CAP (800) — soft cap for background work. The backfill
-//     stops scheduling new batches at this number, leaving the (1500−800)=700
-//     calls/hour difference reserved for real user/bot photo proxy traffic.
-//     Without this, the backfill (~400/hr) plus moderate bot crawl exhausts
-//     the single shared 1500 bucket and users start seeing broken-photo
-//     placeholders, which is what we just observed in production.
-//
-// Net effect: backfill self-throttles when traffic is hot, users always have
-// at least 700/hr of headroom, MLS limits never breached.
+// Hourly budget. 1,500 an hour is 36,000 a day, under the 40,000 daily limit
+// with room for the sibling sites. Background photo work stops at 1,100 so
+// visitors always have 400 an hour in reserve.
 const MLS_HOURLY_CAP = 1500;
-const BACKFILL_HOURLY_CAP = 800;
-let mlsCallTimestamps = [];
-function pruneOldTimestamps() {
-  const oneHourAgo = Date.now() - 60 * 60 * 1000;
-  mlsCallTimestamps = mlsCallTimestamps.filter(t => t > oneHourAgo);
-}
-function recordMlsCall() {
-  mlsCallTimestamps.push(Date.now());
-  pruneOldTimestamps();
-}
-function isOverHourlyCap() {
-  pruneOldTimestamps();
-  return mlsCallTimestamps.length >= MLS_HOURLY_CAP;
-}
-function isOverBackfillCap() {
-  pruneOldTimestamps();
-  return mlsCallTimestamps.length >= BACKFILL_HOURLY_CAP;
-}
+const BACKFILL_HOURLY_CAP = 1100;
+let callTimes = [];
 function getMlsCallCount() {
-  pruneOldTimestamps();
-  return mlsCallTimestamps.length;
+  const floor = Date.now() - 60 * 60 * 1000;
+  if (callTimes.length && callTimes[0] <= floor) callTimes = callTimes.filter(t => t > floor);
+  return callTimes.length;
 }
+const isOverHourlyCap = () => getMlsCallCount() >= MLS_HOURLY_CAP;
+const isOverBackfillCap = () => getMlsCallCount() >= BACKFILL_HOURLY_CAP;
 
 module.exports = {
-  throttle,
-  MIN_DELAY_MS,
-  recordRateLimit,
-  isRecentlyRateLimited,
-  recordMlsCall,
-  isOverHourlyCap,
-  isOverBackfillCap,
-  getMlsCallCount,
-  MLS_HOURLY_CAP,
-  BACKFILL_HOURLY_CAP
+  throttle, MIN_DELAY_MS,
+  recordRateLimit, isRecentlyRateLimited, rateLimitsSince,
+  isOverHourlyCap, isOverBackfillCap, getMlsCallCount,
+  MLS_HOURLY_CAP, BACKFILL_HOURLY_CAP,
 };

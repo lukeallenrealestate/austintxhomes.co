@@ -270,8 +270,9 @@ const batchUpsertLeaseComps = db.transaction((listings) => {
   return count;
 });
 
-// Shared MLS rate limiter — coordinates with photoBackfill so we never exceed 1.6 RPS combined
+// Shared MLS rate limiter: the sync and the photo mirror take turns on one budget
 const { throttle, recordRateLimit } = require('./throttle');
+const photoMirror = require('./photoMirror');
 
 async function fetchPage(url, retries = 3) {
   for (let attempt = 0; attempt < retries; attempt++) {
@@ -363,13 +364,20 @@ async function syncListings(isInitial = false) {
       // them. better-sqlite3 is synchronous, so a single 1000-row transaction
       // blocked the Node event loop for several seconds — public pages were
       // timing out every 30 min when this cron tick ran. Same pattern as
-      // refreshPhotos() below.
+      // the other sync jobs in this file.
       const TX_CHUNK = 100;
       let pageVisible = 0, pageHidden = 0;
       for (let i = 0; i < mapped.length; i += TX_CHUNK) {
         const r = batchUpsert(mapped.slice(i, i + TX_CHUNK));
         pageVisible += r.visible;
         pageHidden += r.hidden;
+        // Hand the fresh photo links to the mirror while they are still valid.
+        // Skipped on a full import, which would queue every listing at once.
+        if (!isInitial && lastTimestamp) {
+          for (const m of mapped.slice(i, i + TX_CHUNK)) {
+            try { photoMirror.onSynced(m); } catch (e) { console.warn('[PHOTOS] onSynced', m.listing_key, e.message); }
+          }
+        }
         await new Promise(r => setImmediate(r));
       }
       totalSynced += pageVisible;
@@ -418,16 +426,6 @@ async function syncListings(isInitial = false) {
     console.log(`[INDEXING] Skipping — ${newListings.length} new listings exceeds 200/day quota`);
   }
 
-  // Post-sync photo backfill hook is DISABLED. The hourly bulk URL refresh
-  // already handles fresh URLs, and the on-demand photo proxy + scheduled
-  // backfill cover the rest. The post-sync trigger was running for 30-60
-  // minutes per fire with ~95% failure rates against MLS's CDN, blocking
-  // the Node event loop long enough that the cron daemon missed multiple
-  // scheduled executions. See node-cron "missed execution" warnings in the
-  // logs around the time this hook fired. Newly-arrived listings still get
-  // hero photos within ~1 hour from the hourly cron — slight delay we
-  // accept in exchange for a responsive site.
-
   // The builder_name backfill is kicked from here, not from a timer in
   // server.js, for the reason the scheduling note in that file already gives:
   // setTimeout and setInterval do not fire reliably on this deployment. That is
@@ -438,93 +436,6 @@ async function syncListings(isInitial = false) {
   // Safe to chain here: it touches no MLS endpoint, so it cannot affect the
   // rate budget, and it is a no-op once its migration flag is set.
   backfillBuilderNames().catch(err => console.error('[BUILDER-BACKFILL]', err.message));
-}
-
-let refreshRunning = false;
-
-// Bulk photo URL refresh — pages through Property+Media to get fresh signed CDN URLs
-async function refreshPhotos() {
-  if (!TOKEN) return;
-  if (refreshRunning) { console.log('[PHOTOS] Refresh already in progress, skipping.'); return; }
-  refreshRunning = true;
-  console.log('[PHOTOS] Starting bulk photo URL refresh...');
-
-  const filter = `OriginatingSystemName eq '${SYSTEM}' and MlgCanView eq true`;
-  let url = `${BASE_URL}/Property?$filter=${encodeURIComponent(filter)}&$expand=Media&$select=ListingKey&$top=500`;
-  let pageCount = 0;
-  let totalRefreshed = 0;
-
-  // Prepare DB write helpers. Flush after every page (~500 listings) and chunk
-  // each flush into 100-row transactions with setImmediate yields between them.
-  // node-sqlite3-wasm is synchronous and single-threaded — without these yields,
-  // a 5000-row transaction blocks the Node event loop for 30-40 seconds and the
-  // public site becomes unreachable while the hourly photo refresh runs.
-  const FLUSH_EVERY = 1; // flush every page so chunks stay bounded at ~500 each
-  const TX_CHUNK = 100;  // rows per sub-transaction inside a flush
-  // Skip listings already fully mirrored to R2: the photo route serves every
-  // index from photos_r2 and never touches these MLS URLs. Rewriting all ~70k
-  // rows each hour (each UPDATE rewrites the whole row, raw_data included)
-  // saturated the disk and stalled the site for minutes around :05-:15.
-  const stmt = db.prepare(`UPDATE listings SET photos = ? WHERE listing_key = ?
-    AND (photos_r2 IS NULL OR json_valid(photos_r2) = 0 OR json_array_length(photos_r2) < ?)`);
-  const batchUpdate = db.transaction((batch) => {
-    for (const [key, urls] of batch) stmt.run(JSON.stringify(urls), key, urls.length);
-  });
-  let pageBatch = {};
-
-  const flushBatch = async () => {
-    const entries = Object.entries(pageBatch);
-    if (!entries.length) return;
-    try {
-      for (let i = 0; i < entries.length; i += TX_CHUNK) {
-        batchUpdate(entries.slice(i, i + TX_CHUNK));
-        // Yield so HTTP traffic interleaves with DB writes.
-        await new Promise(r => setImmediate(r));
-      }
-      totalRefreshed += entries.length;
-    } catch (e) {
-      console.error(`[PHOTOS] Batch write failed (${entries.length} listings):`, e.message);
-    }
-    pageBatch = {};
-  };
-
-  while (url) {
-    pageCount++;
-    try {
-      const data = await fetchPage(url);
-      for (const p of (data.value || [])) {
-        if (!p.ListingKey || !p.Media?.length) continue;
-        const urls = p.Media
-          .filter(m => m.MediaCategory === 'Photo' || !m.MediaCategory)
-          .sort((a, b) => (a.Order || 0) - (b.Order || 0))
-          .map(m => m.MediaURL)
-          .filter(Boolean);
-        if (urls.length) pageBatch[p.ListingKey] = urls;
-      }
-      url = data['@odata.nextLink'] || null;
-      if (pageCount % FLUSH_EVERY === 0) {
-        await flushBatch();
-        if (pageCount % 10 === 0) {
-          console.log(`[PHOTOS] Page ${pageCount}, refreshed ${totalRefreshed} listings...`);
-        }
-        // Yield to event loop so user requests aren't starved during this long-running job
-        await new Promise(r => setTimeout(r, 200));
-      }
-    } catch (e) {
-      console.error('[PHOTOS] Error:', e.message);
-      break;
-    }
-  }
-
-  await flushBatch(); // flush any remaining
-  if (totalRefreshed === 0) {
-    console.log('[PHOTOS] No photos to refresh.');
-    refreshRunning = false;
-    return;
-  }
-
-  console.log(`[PHOTOS] Refreshed photos for ${totalRefreshed} listings across ${pageCount} pages.`);
-  refreshRunning = false;
 }
 
 // Sync closed Residential Lease records for cash-flow comp lookups.
@@ -956,6 +867,6 @@ module.exports = {
   fetchPage, BASE_URL, SYSTEM,
   backfillStoriesFromLevels,
   backfillBuilderNames, builderBackfill,
-  syncListings, refreshPhotos, syncClosedLeases, syncClosedSales,
+  syncListings, syncClosedLeases, syncClosedSales,
   syncInvisibleActive, syncClosedResidential,
 };

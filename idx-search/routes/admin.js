@@ -3,7 +3,8 @@ const router = express.Router();
 const crypto = require('crypto');
 const db = require('../db/database');
 const { requireAdmin } = require('../middleware/authMiddleware');
-const { syncListings, refreshPhotos } = require('../sync/mlsSync');
+const { syncListings } = require('../sync/mlsSync');
+const photoMirror = require('../sync/photoMirror');
 const crm = require('../services/crm');
 const { sendActivationInvite } = require('../services/mailer');
 const { bootstrapSavedSearch } = require('../services/alertJob');
@@ -106,8 +107,7 @@ router.post('/sync', async (req, res) => {
 
 // POST /api/admin/refresh-photos
 router.post('/refresh-photos', async (_req, res) => {
-  refreshPhotos().catch(console.error);
-  res.json({ message: 'Photo refresh started in background' });
+  res.json({ message: `Photo backfill: ${photoMirror.backfill()}`, report: photoMirror.report() });
 });
 
 // POST /api/admin/recover-r2-from-bucket

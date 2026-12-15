@@ -5,11 +5,11 @@ const path = require('path');
 const fs = require('fs');
 const cron = require('node-cron');
 const {
-  syncListings, refreshPhotos,
+  syncListings,
   syncInvisibleActive, syncClosedResidential, backfillStoriesFromLevels,
   syncClosedLeases, syncClosedSales, backfillBuilderNames,
 } = require('./sync/mlsSync');
-const photoBackfill = require('./sync/photoBackfill');
+const photoMirror = require('./sync/photoMirror');
 const { runAlertJob, runFavoritePriceDropJob } = require('./services/alertJob');
 
 // Track whether the server has fully started so we know when startup errors are fatal.
@@ -262,8 +262,7 @@ app.post('/api/admin/refresh-photos', async (req, res) => {
   } catch {
     return res.status(401).json({ error: 'Unauthorized' });
   }
-  refreshPhotos().catch(console.error);
-  res.json({ message: 'Photo refresh started in background' });
+  res.json({ message: `Photo backfill: ${photoMirror.backfill()}` });
 });
 
 // Clean URL for the activation page (/activate?token=...)
@@ -303,10 +302,9 @@ cron.schedule('*/30 * * * *', () => {
   syncListings(false).catch(console.error);
 });
 
-// Bulk photo URL refresh every 60 minutes (reduced from 45, CDN tokens expire ~60-70 min after issue)
-// Scheduled at :05 to avoid collision with sync
-cron.schedule('5 * * * *', () => {
-  refreshPhotos().catch(console.error);
+// Photo copying to R2 (no-op unless R2 is configured). See sync/photoMirror.js.
+cron.schedule('*/3 * * * *', () => {
+  try { photoMirror.backfill(); } catch (e) { console.error('[PHOTOS] backfill failed:', e.message); }
 });
 
 // Email alerts for saved searches — runs every hour at :30 to avoid collisions
@@ -370,9 +368,3 @@ const _runBuilderBackfill = () =>
   backfillBuilderNames().catch(err => console.error('[BUILDER-BACKFILL]', err.message));
 setTimeout(_runBuilderBackfill, 45_000);
 setInterval(_runBuilderBackfill, 10 * 60_000);
-
-// Photo backfill scheduling lives inside photoBackfill.js itself, triggered by the
-// post-sync hook in mlsSync.js. We discovered that setInterval/setTimeout/cron from
-// server.js don't fire reliably on this Replit deployment (likely a file-watch or
-// cache issue), but the post-sync hook is dependable. So startup ping, hourly email,
-// and one-time bulk URL refresh all piggyback on runBatch() and fire from there.

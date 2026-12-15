@@ -16,6 +16,14 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 fbq('init', '2215492562520453');
 fbq('track', 'PageView');
 
+// Listing photos that are still being fetched retry themselves (photo-retry.js).
+(function () {
+  if (window.__photoRetry) return;
+  var s = document.createElement('script');
+  s.src = '/js/photo-retry.js'; s.async = true;
+  document.head.appendChild(s);
+})();
+
 (function () {
 
   // ─── SEARCH URL ─────────────────────────────────────────────

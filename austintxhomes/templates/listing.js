@@ -755,6 +755,7 @@ function renderListingPage(listing, { market, comps, neighborhood, employers, in
   </style>
 </head>
 <body>
+<script src="/js/photo-retry.js"></script>
 <script src="/js/nav.js"></script>
 
 ${isSold ? `<div class="sold-banner">

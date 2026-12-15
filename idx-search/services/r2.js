@@ -55,12 +55,15 @@ function photoKey(listingKey, photoIdx) {
 }
 
 // Upload a buffer to R2 and record the public URL in the DB
-async function uploadPhoto(listingKey, photoIdx, buffer, contentType) {
+// With a mediaId the object is named after the MLS photo, not its position, so a
+// changed photo gets a new address. Position-named objects are served with a
+// one-year cache, and replacing one left visitors looking at the old picture.
+async function uploadPhoto(listingKey, photoIdx, buffer, contentType, mediaId) {
   const client = getClient();
   if (!client) return null;
 
   const { PutObjectCommand } = require('@aws-sdk/client-s3');
-  const key = photoKey(listingKey, photoIdx);
+  const key = mediaId ? `photos/${listingKey}/m/${mediaId}.jpg` : photoKey(listingKey, photoIdx);
   await client.send(new PutObjectCommand({
     Bucket: BUCKET,
     Key: key,
