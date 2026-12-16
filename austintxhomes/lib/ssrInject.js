@@ -109,7 +109,11 @@ function refreshClosings() {
           out.push({ list_price: r.list_price, original_list_price: r.original_list_price });
         }
       }
-      if (rows.length < 400) { CLOSINGS = out; closingsBusy = false; return; }
+      if (rows.length < 400) {
+        // Stats cached before the first pass finished have no months of supply.
+        if (!CLOSINGS) statsCache.delete('marketStats');
+        CLOSINGS = out; closingsBusy = false; return;
+      }
       last = rows[rows.length - 1].rid;
       setTimeout(step, 40);
     } catch (e) {
