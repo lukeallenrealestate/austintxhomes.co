@@ -13,3 +13,4 @@ market-pulse.json
 market-pulse.json.*.tmp
 assumable-snapshot.json
 assumable-snapshot.json.*.tmp
+live-snapshot-drift.json

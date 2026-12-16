@@ -180,7 +180,10 @@ function persist(force) {
 }
 
 function applyDelta() {
-  const delta = listingDb.prepare(`SELECT ${SNAP_COLS} FROM listings WHERE modification_timestamp > ?`).all(maxMod);
+  // Two hours of overlap: other sync jobs can store a newer row before the main
+  // sync stores an older one. reconcile() below catches whatever still slips by.
+  const from = maxMod ? new Date(Date.parse(maxMod) - 2 * 3600 * 1000).toISOString() : '';
+  const delta = listingDb.prepare(`SELECT ${SNAP_COLS} FROM listings WHERE modification_timestamp > ?`).all(from);
   for (const r of delta) {
     if (r.modification_timestamp > maxMod) maxMod = r.modification_timestamp;
     if (qualifies(r)) MAP.set(r.listing_key, r); else MAP.delete(r.listing_key);
@@ -254,6 +257,68 @@ function snapshot() {
   applyDelta();
   publish(t0, 'delta refresh');
   return SNAP;
+}
+
+/**
+ * Check the whole snapshot against the listings table and repair it.
+ *
+ * The delta only looks at rows newer than the newest one it has seen. The
+ * closed-sale and hidden-listing syncs store rows with newer timestamps than
+ * the main sync has reached, which moved that mark forward, so listings the main
+ * sync then marked sold or withdrawn were skipped for good. By 2026-12-16 the
+ * site counted 145 City of Austin homes (4%) that had left the market.
+ *
+ * Runs in small steps so it never holds up a request. What the first run removes
+ * is kept in DRIFT_FILE, with the date each home actually left.
+ */
+const RECONCILE_MS = 3 * 3600 * 1000;
+const DRIFT_FILE = path.join(path.dirname(SNAP_FILE), 'live-snapshot-drift.json');
+let reconciling = false, lastReconcile = null;
+function reconcile({ window = 700, pauseMs = 40 } = {}) {
+  if (!MAP || reconciling) return;
+  reconciling = true;
+  const t0 = Date.now();
+  const scan = listingDb.prepare(`SELECT listing_key, modification_timestamp, standard_status, mlg_can_view,
+      property_type, property_sub_type AS ptype, list_price FROM listings
+    WHERE rowid > ? AND rowid <= ? AND standard_status IN ('Active','Pending','Active Under Contract') AND mlg_can_view = 1`);
+  const one = listingDb.prepare(`SELECT ${SNAP_COLS} FROM listings WHERE listing_key = ?`);
+  const maxId = listingDb.prepare('SELECT MAX(rowid) AS m FROM listings').get().m || 0;
+  const seen = new Map();
+  const out = { removed: 0, added: 0, updated: 0 }, gone = [];
+  const fail = e => { reconciling = false; console.error('[liveStats] reconcile failed:', e.message); };
+
+  const repair = (keys) => {
+    try {
+      for (const k of keys.splice(0, 60)) {
+        const had = MAP.get(k), r = one.get(k);
+        if (r && qualifies(r)) { MAP.set(k, r); out[had ? 'updated' : 'added']++; }
+        else if (had) {
+          MAP.delete(k); out.removed++;
+          gone.push({ key: k, city: had.city, lease: isLease(had), was: had.standard_status, now: r ? r.standard_status : null,
+            left: r ? r.modification_timestamp : null, price: had.list_price, cut: had.original_list_price > had.list_price, listed: had.listing_contract_date });
+        }
+      }
+      if (keys.length) return setTimeout(repair, pauseMs, keys);
+      SNAP = [...MAP.values()];
+      CACHE.clear();
+      lastReconcile = { at: new Date().toISOString(), ms: Date.now() - t0, total: SNAP.length, ...out };
+      reconciling = false;
+      console.log(`[liveStats] reconciled: ${out.removed} removed, ${out.added} added, ${out.updated} refreshed, ${SNAP.length} listings`);
+      if (gone.length && !fs.existsSync(DRIFT_FILE)) fs.writeFile(DRIFT_FILE, JSON.stringify({ at: lastReconcile.at, gone }), () => {});
+      persist(true);
+    } catch (e) { fail(e); }
+  };
+  const step = (from) => {
+    try {
+      for (const r of scan.all(from, from + window)) if (qualifies(r)) seen.set(r.listing_key, r.modification_timestamp);
+      if (from + window < maxId) return setTimeout(step, pauseMs, from + window);
+      const fix = [];
+      for (const [k, r] of MAP) if (seen.get(k) !== r.modification_timestamp) fix.push(k);
+      for (const k of seen.keys()) if (!MAP.has(k)) fix.push(k);
+      repair(fix);
+    } catch (e) { fail(e); }
+  };
+  step(0);
 }
 
 function isReady() { return !!SNAP; }
@@ -570,9 +635,23 @@ function clearCache() { CACHE.clear(); SNAP = null; MAP = null; maxMod = ''; }
 /** Refresh the snapshot off the request path (call at startup + on a timer). */
 function warm() {
   try { snapTs = 0; snapshot(); } catch (e) { console.error('[liveStats] warm failed', e.message); }
+  if (MAP && (!lastReconcile || Date.now() - Date.parse(lastReconcile.at) > RECONCILE_MS)) setTimeout(reconcile, 15000);
+}
+
+// Health summary, including what the first repair removed: how many City of
+// Austin homes each past weekly report had counted after they left the market.
+function snapshotHealth(dates = []) {
+  const h = { ready: !!SNAP, total: SNAP ? SNAP.length : 0, refreshedAt: snapTs ? new Date(snapTs).toISOString() : null, lastReconcile };
+  try {
+    const d = JSON.parse(fs.readFileSync(DRIFT_FILE, 'utf8'));
+    const austin = d.gone.filter(g => !g.lease && g.was === 'Active' && String(g.city).toLowerCase() === 'austin');
+    h.firstRepair = { at: d.at, removed: d.gone.length, austinActive: austin.length,
+      austinOvercountBy: Object.fromEntries(dates.map(t => [t, { homes: austin.filter(g => g.left && g.left < t).length, cut: austin.filter(g => g.left && g.left < t && g.cut).length }])) };
+  } catch { /* no repair recorded */ }
+  return h;
 }
 
 module.exports = {
   applyLiveTokens, hasLiveTokens, computeStats, resolveToken, fmtValue, asOf,
-  polygonsForSlug, clearCache, warm, backfillSchoolDistrict, isReady, MIN_SAMPLE, snapshotRows,
+  polygonsForSlug, clearCache, warm, backfillSchoolDistrict, isReady, MIN_SAMPLE, snapshotRows, reconcile, snapshotHealth,
 };

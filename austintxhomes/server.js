@@ -74,6 +74,18 @@ app.get('/api/mls-slot', async (req, res) => {
   await T.throttle();
   res.json({ ok: true });
 });
+app.get('/api/health/live-stats', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try { res.json(require('./lib/liveStats').snapshotHealth(marketPulse.editions().map(e => e.generatedAt).reverse())); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Weekly counts of new listings, closings and homes that left without selling.
+app.get('/api/market-flow', (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json(require('./lib/marketFlow').flow(req.query.area === 'metro' ? 'metro' : 'austin'));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/api/health/photos', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   try { res.json(require('../idx-search/sync/photoMirror').report()); }
