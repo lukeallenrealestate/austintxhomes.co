@@ -83,7 +83,8 @@ app.get('/api/health/live-stats', (_req, res) => {
 app.get('/api/market-flow', (req, res) => {
   try {
     res.set('Cache-Control', 'public, max-age=3600');
-    res.json(require('./lib/marketFlow').flow(req.query.area === 'metro' ? 'metro' : 'austin'));
+    const since = /^2026-(0[6-9]|1[0-2])-\d{2}$/.test(String(req.query.since)) ? req.query.since : undefined;
+    res.json(require('./lib/marketFlow').flow(req.query.area === 'metro' ? 'metro' : 'austin', since));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.get('/api/health/photos', (_req, res) => {

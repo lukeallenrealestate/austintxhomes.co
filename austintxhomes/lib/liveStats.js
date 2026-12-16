@@ -264,9 +264,14 @@ function snapshot() {
  *
  * The delta only looks at rows newer than the newest one it has seen. The
  * closed-sale and hidden-listing syncs store rows with newer timestamps than
- * the main sync has reached, which moved that mark forward, so listings the main
- * sync then marked sold or withdrawn were skipped for good. By 2026-12-16 the
- * site counted 145 City of Austin homes (4%) that had left the market.
+ * the main sync has reached, which can move that mark forward past listings the
+ * main sync then marks sold or withdrawn. The effect is small: the first run in
+ * production (2026-12-16) removed 12 of about 21,800 listings. It is a safeguard,
+ * not a correction of published numbers.
+ *
+ * Comparing with MLS GRID: these counts include duplexes (MLS property type
+ * "Residential Income") and houses on farm and ranch listings ("Farm"). A query
+ * for PropertyType 'Residential' alone comes out about 4% lower in Austin.
  *
  * Runs in small steps so it never holds up a request. What the first run removes
  * is kept in DRIFT_FILE, with the date each home actually left.
