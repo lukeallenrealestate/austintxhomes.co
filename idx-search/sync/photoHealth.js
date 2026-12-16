@@ -53,7 +53,7 @@ async function findProblems() {
   const v = rep.visitorLastHour;
   const total = Object.values(v).reduce((a, b) => a + b, 0);
   const failed = total - (v.ok || 0) - (v.pending || 0);
-  if (total >= 40 && failed / total > 0.3) {
+  if (total >= 20 && failed >= 10 && failed / total > 0.3) {
     problems.push({
       kind: 'visitor-photos', title: 'Visitors are getting missing photos',
       detail: `${failed} of the ${total} photos that visitors were first to open in the last hour did not load.`,

@@ -54,6 +54,26 @@ process.on('unhandledRejection', (reason) => {
 const app = express();
 
 // Event-loop stall monitor (see lib/loopMonitor.js). No log text or query strings.
+// One MLS GRID account serves every site, and its 2-per-second limit counts them
+// all together. The sibling sites' update jobs ask here before each MLS GRID
+// request and wait in the same line as this server's own work (sync/throttle.js).
+// The key is a hash of the MLS token itself, which only those jobs have.
+const mlsSlotKey = process.env.MLSGRID_ACCESS_TOKEN
+  ? require('crypto').createHash('sha256').update(process.env.MLSGRID_ACCESS_TOKEN.trim()).digest() : null;
+app.get('/api/mls-slot', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const sent = Buffer.from(String(req.get('x-slot-key') || ''), 'hex');
+  if (!mlsSlotKey || sent.length !== mlsSlotKey.length || !require('crypto').timingSafeEqual(sent, mlsSlotKey)) {
+    return res.status(401).json({ error: 'unauthorized' });
+  }
+  const T = require('../idx-search/sync/throttle');
+  if (T.isRecentlyRateLimited()) return res.status(503).json({ error: 'mls-blocked' });
+  // People looking at photos go first. Update jobs can wait a few seconds.
+  const { visitorsWaiting } = require('../idx-search/sync/photoMirror');
+  for (let i = 0; i < 40 && visitorsWaiting(); i++) await new Promise(r => setTimeout(r, 300));
+  await T.throttle();
+  res.json({ ok: true });
+});
 app.get('/api/health/photos', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   try { res.json(require('../idx-search/sync/photoMirror').report()); }

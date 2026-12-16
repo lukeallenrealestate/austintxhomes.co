@@ -171,7 +171,7 @@ const skipUntil = new Map();  // "key/idx" -> time before which another try is p
 const stats = { visitor: [], errors: [] };   // recent outcomes, for the health check
 let inFlight = 0, pumping = false;
 
-const note = (arr, v) => { arr.push({ t: Date.now(), v }); if (arr.length > 5000) arr.splice(0, 1000); };
+const note = (arr, v, id) => { arr.push({ t: Date.now(), v, id }); if (arr.length > 5000) arr.splice(0, 1000); };
 
 function enqueue(listingKey, idx, prio) {
   const id = `${listingKey}/${idx}`;
@@ -320,7 +320,7 @@ async function request(listingKey, idx, maxWaitMs = 9000) {
     clearTimeout(timer);
     return r;
   })();
-  note(stats.visitor, out.error || 'ok');
+  note(stats.visitor, out.error || 'ok', `${listingKey}/${idx}`);
   return out;
 }
 
@@ -360,14 +360,6 @@ function buildStatus() {
   step();
 }
 
-// Sibling sites sync from the same token at these times (UTC). Background work
-// stays out of their way; visitors are still served.
-const SIBLING_WINDOWS = [[11 * 60, 12 * 60], [13 * 60 + 15, 13 * 60 + 45], [23 * 60, 23 * 60 + 45]];
-function siblingWindow(d = new Date()) {
-  const m = d.getUTCHours() * 60 + d.getUTCMinutes();
-  return SIBLING_WINDOWS.some(([a, b]) => m >= a && m < b);
-}
-
 const pickHero = db.prepare('SELECT listing_key AS k FROM photo_status WHERE hero = 0 ORDER BY rank, modified DESC LIMIT 300');
 const pickFirst12 = db.prepare('SELECT listing_key AS k, total FROM photo_status WHERE need12 = 1 ORDER BY rank, listed DESC LIMIT 60');
 const pickAll = db.prepare('SELECT listing_key AS k, total FROM photo_status WHERE need_all = 1 ORDER BY rank, listed DESC LIMIT 60');
@@ -377,7 +369,6 @@ function backfill() {
   buildStatus();
   if (!r2.isEnabled()) return 'storage off';
   if (T.isRecentlyRateLimited()) return 'blocked';
-  if (siblingWindow()) return 'sibling window';
   if (T.isOverBackfillCap()) return 'hourly budget used';
   if (queues[PRIO.BACKFILL].size > 100) return 'queue full';
   let added = 0;
@@ -401,7 +392,11 @@ function report() {
   const c = db.prepare(`SELECT COUNT(*) AS listings, SUM(hero) AS hero, SUM(1 - need12) AS gallery,
     SUM(1 - need_all) AS complete, SUM(total) AS photos, SUM(stored) AS stored FROM photo_status`).get();
   const floor = Date.now() - 3600 * 1000, visitor = {}, errors = {};
-  for (const e of stats.visitor) if (e.t > floor) visitor[e.v] = (visitor[e.v] || 0) + 1;
+  // Latest outcome per photo. The page retries a missing photo several times, so
+  // counting attempts turned two missing photos into a false alarm (2026-12-15).
+  const latest = new Map();
+  for (const e of stats.visitor) if (e.t > floor) latest.set(e.id, e.v);
+  for (const v of latest.values()) visitor[v] = (visitor[v] || 0) + 1;
   for (const e of stats.errors) if (e.t > floor) errors[e.v] = (errors[e.v] || 0) + 1;
   return {
     coverage: c, statusBuilt: !!q.flagGet.get(STATUS_FLAG),
@@ -411,4 +406,6 @@ function report() {
   };
 }
 
-module.exports = { request, onSynced, backfill, report, mediaUrls, mediaId, siblingWindow };
+const visitorsWaiting = () => queues[PRIO.VISITOR_HERO].size + queues[PRIO.VISITOR].size;
+
+module.exports = { request, onSynced, backfill, report, visitorsWaiting, mediaUrls, mediaId };
