@@ -1,4 +1,5 @@
 module.exports = [
+  require('./posts/austin-housing-market-update-december-2026'),
   {
   slug: 'tarrytown-austin-market-update-march-2026',
   title: 'Tarrytown Austin Real Estate Market Update - March 2026',

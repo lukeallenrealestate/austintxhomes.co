@@ -48,7 +48,7 @@ module.exports = function renderBlogPost(rawPost) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="facebook-domain-verification" content="95x8nbmaj8yii9ie0wsl3z7sgw6uqh" />
-  <title>${post.title} | Luke Allen Austin TX Realtor</title>
+  <title>${post.metaTitle || `${post.title} | Luke Allen Austin TX Realtor`}</title>
   <meta name="description" content="${post.excerpt}" />
   <link rel="canonical" href="https://austintxhomes.co/blog/${post.slug}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -70,15 +70,17 @@ module.exports = function renderBlogPost(rawPost) {
     "@type": "Article",
     "headline": "${post.title}",
     "datePublished": "${post.date}",
-    "dateModified": "${post.date}",
+    "dateModified": "${post.dateModified || post.date}",
+    "image": "https://austintxhomes.co/images/luke-allen.jpg",
     "author": {
       "@type": "Person",
       "name": "Luke Allen",
+      "url": "https://austintxhomes.co/luke-allen",
       "description": "Austin TX Realtor, TREC #788149"
     },
     "publisher": {
       "@type": "Organization",
-      "name": "Luke Allen to Austin TX Homes",
+      "name": "Luke Allen, Austin TX Homes",
       "url": "https://austintxhomes.co"
     },
     "description": "${post.excerpt}",
@@ -90,7 +92,7 @@ module.exports = function renderBlogPost(rawPost) {
   {
     "@context": "https://schema.org",
     "@type": ["RealEstateAgent","LocalBusiness"],
-    "name": "Luke Allen to Austin TX Homes",
+    "name": "Luke Allen, Austin TX Homes",
     "url": "https://austintxhomes.co",
     "telephone": "+12547182567",
     "email": "Luke@austinmdg.com",
@@ -129,6 +131,10 @@ module.exports = function renderBlogPost(rawPost) {
     ]
   }
   </script>
+
+${post.faq ? `  <script type="application/ld+json">
+  ${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: post.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })}
+  </script>` : ''}
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -431,6 +437,7 @@ module.exports = function renderBlogPost(rawPost) {
       .author-bio { padding: 40px 20px; }
       .contact-section { padding: 56px 20px; }
     }
+    ${post.css || ''}
   </style>
 </head>
 <body>
@@ -463,7 +470,7 @@ module.exports = function renderBlogPost(rawPost) {
   </section>
 
   <!-- ── POST CONTENT + SIDEBAR ── -->
-  <div class="post-layout">
+  <div class="post-layout${post.wide ? ' wide' : ''}">
     <!-- Main content -->
     <main>
       <div class="post-content">${post.content}</div>

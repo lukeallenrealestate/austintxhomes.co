@@ -1158,7 +1158,13 @@
     <loc>https://austintxhomes.co/blog</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <lastmod>2026-06-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://austintxhomes.co/blog/austin-housing-market-update-december-2026</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://austintxhomes.co/blog/tarrytown-austin-market-update-march-2026</loc>
