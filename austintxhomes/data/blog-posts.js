@@ -1,4 +1,5 @@
 module.exports = [
+  require('./posts/assumable-mortgage-worth-it-austin'),
   require('./posts/austin-housing-market-update-december-2026'),
   {
   slug: 'tarrytown-austin-market-update-march-2026',
