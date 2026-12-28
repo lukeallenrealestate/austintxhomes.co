@@ -1379,6 +1379,8 @@ app.get('/moving-from-florida-to-austin', (_req, res) => res.sendFile(path.join(
  * request and published the lowest percentage it found as the loan rate.)
  */
 const assumableHomes = require('./lib/assumableHomes');
+// The earlier page on this topic. It ranked for assumable-loan searches in late 2025.
+app.get('/austin-assumable-loans', (_req, res) => res.redirect(301, '/assumable-mortgage-homes-austin'));
 // Start the first background scan a couple of minutes after boot, clear of the
 // startup sync. Later refreshes are triggered by page requests.
 setTimeout(() => { try { assumableHomes.warm(); } catch (e) { console.warn('[assumable] warm failed:', e.message); } }, 150_000);

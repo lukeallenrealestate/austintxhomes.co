@@ -504,11 +504,23 @@ function itemListLd(d) {
   });
 }
 
-function faqLiveLd(s) {
-  return JSON.stringify({
-    '@type': 'Question', name: 'How many homes in Austin have an assumable mortgage right now?',
-    acceptedAnswer: { '@type': 'Answer', text: answerText(s) + ' The count updates from the MLS through the day.' },
-  }) + ',';
+// Live question-and-answer pairs. The same text feeds the visible FAQ and the
+// FAQ schema, so the two cannot disagree.
+function liveFaqs(s) {
+  const out = [['How many homes in Austin have an assumable mortgage right now?', answerText(s) + ' The count updates from the MLS through the day.']];
+  const typed = (t, extra) => {
+    const list = s.byLoan[t];
+    if (!list || !list.length) return;
+    const rates = list.filter(r => r.rate != null).map(r => r.rate);
+    const cities = Object.entries(list.reduce((o, r) => { o[r.city] = (o[r.city] || 0) + 1; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
+    out.push([`Are there homes for sale in Austin with an assumable ${t} loan?`,
+      `Yes. As of ${dateLong(s.builtAt)}, ${plural(list.length, 'home', 'homes')} for sale in the Austin metro ${list.length === 1 ? 'advertises' : 'advertise'} an assumable ${t} loan in the MLS listing.` +
+      (rates.length ? ` ${rates.length === list.length ? 'They state' : `${rates.length} of them state`} the rate, from ${pct(Math.min(...rates))} to ${pct(Math.max(...rates))}.` : '') +
+      ` Asking prices start at ${money(Math.min(...list.map(r => r.price)))}, and the most are in ${cities.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${extra}`]);
+  };
+  typed('FHA', 'The buyer has to qualify with the loan servicer and live in the home. Use the FHA filter on this page to see them.');
+  typed('VA', 'A buyer does not have to be a veteran to take one over, though some sellers ask for one. Use the VA filter on this page to see them.');
+  return out;
 }
 
 /**
@@ -529,10 +541,11 @@ function render(template) {
     put('<!-- __AM_TABLES__ -->', '');
     put('<!-- __AM_BALANCE_COUNT__ -->', 'Only a handful of listings state the balance.');
     put('<!-- __AM_FAQ_LIVE__ -->', '');
+    put('<!-- __AM_TYPES__ -->', '');
     put('/* __AM_FAQ_LIVE_LD__ */', '');
     put('/* __AM_ITEMLIST_LD__ */', '{"@context":"https://schema.org","@type":"ItemList","name":"Austin metro homes for sale that advertise an assumable mortgage","itemListElement":[]}');
     put('__AM_COUNT__', '');
-    put('__AM_TITLE__', 'Assumable Mortgage Homes in Austin TX | Luke Allen');
+    put('__AM_TITLE__', 'Assumable Mortgage Homes for Sale in Austin (FHA &amp; VA)');
     put('__AM_UPDATED__', 'through the day');
     put('__AM_LASTMOD__', dateIso(Date.now()));
     return { html: h, ready };
@@ -544,7 +557,10 @@ function render(template) {
     ? `Of the ${s.count} listings on this page today, only ${s.balanceStated} ${s.balanceStated === 1 ? 'states' : 'state'} the balance.`
     : `None of the ${s.count} listings on this page today states the balance.`;
   const tables = `<div class="am-tables">${bandTable(s)}<div class="am-tables-2">${loanTable(s)}${countyTable(s)}</div></div>`;
-  const faqLive = `<details class="am-faq-item"><summary>How many homes in Austin have an assumable mortgage right now?</summary><p>${esc(answerText(s))} The count updates from the MLS through the day.</p></details>`;
+  const faqs = liveFaqs(s);
+  const faqLive = faqs.map(([q, a]) => `<details class="am-faq-item"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n  ');
+  const n = t => (s.byLoan[t] || []).length;
+  const types = `<p class="am-types">${[['FHA', 'fha'], ['VA', 'va']].filter(([t]) => n(t)).map(([t, h]) => `<a href="#${h}"><strong>${n(t)}</strong> with an assumable ${t} loan</a>`).join('')}${n('ns') ? `<span><strong>${n('ns')}</strong> where the listing does not name the loan type</span>` : ''}</p>`;
 
   put('<!-- __AM_STRIP__ -->', strip);
   put('<!-- __AM_ANSWER__ -->', esc(answerText(s)));
@@ -552,10 +568,11 @@ function render(template) {
   put('<!-- __AM_TABLES__ -->', tables);
   put('<!-- __AM_BALANCE_COUNT__ -->', balanceCount);
   put('<!-- __AM_FAQ_LIVE__ -->', faqLive);
-  put('/* __AM_FAQ_LIVE_LD__ */', faqLiveLd(s));
+  put('/* __AM_FAQ_LIVE_LD__ */', faqs.map(([q, a]) => JSON.stringify({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }) + ',').join('\n   '));
+  put('<!-- __AM_TYPES__ -->', types);
   put('/* __AM_ITEMLIST_LD__ */', itemListLd(d));
   put('__AM_COUNT__', String(s.count));
-  put('__AM_TITLE__', `${s.count} Assumable Mortgage Homes in Austin TX | Luke Allen`);
+  put('__AM_TITLE__', `${s.count} Assumable Mortgage Homes for Sale in Austin (FHA &amp; VA)`);
   put('__AM_UPDATED__', dateTime(s.builtAt));
   put('__AM_LASTMOD__', dateIso(s.builtAt));
   return { html: h, ready };

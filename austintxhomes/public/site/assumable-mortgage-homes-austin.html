@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
  <meta name="facebook-domain-verification" content="95x8nbmaj8yii9ie0wsl3z7sgw6uqh" />
  <title>__AM_TITLE__</title>
- <meta name="description" content="Every Austin-area home for sale that advertises an assumable mortgage, updated daily from the MLS: stated rate, loan type, price and how to cover the gap." />
+ <meta name="description" content="Every Austin-area home for sale with an assumable FHA or VA mortgage, updated daily from the MLS: the stated rate, loan type, price and how to cover the gap." />
  <link rel="canonical" href="https://austintxhomes.co/assumable-mortgage-homes-austin" />
  <link rel="icon" href="/favicon.ico" sizes="any" />
  <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
@@ -178,6 +178,10 @@
   .am-fgroup button:hover { border-color: var(--gold); }
   .am-fgroup button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .am-filters select { font: 500 13px 'Inter', sans-serif; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); color: var(--text); margin-left: 6px; }
+  .am-types { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0 0 16px; font-size: 15px; color: var(--mid); }
+  .am-types a { color: var(--text); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; }
+  .am-types a:hover { color: var(--gold); }
+  .am-types strong { color: var(--ink); font-weight: 700; }
   .am-count { font-size: 13px; color: var(--mid); margin: 14px 2px 18px; }
 
   .am-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
@@ -399,6 +403,8 @@
    </div>
    <p class="board-note">Houses, condos and townhomes in Travis, Williamson, Hays, Bastrop and Caldwell counties. Each card quotes the listing's own words, so you can see exactly what the seller is offering.</p>
   </div>
+
+<!-- __AM_TYPES__ -->
 
   <div class="am-filters" id="amFilters">
    <div class="am-fgroup" data-f="loan"><span>Loan</span><button type="button" data-v="" class="on">All</button><button type="button" data-v="VA">VA</button><button type="button" data-v="FHA">FHA</button><button type="button" data-v="ns">Not stated</button></div>
@@ -703,7 +709,19 @@
    if (!d.bal) setTimeout(function () { bal.focus({ preventScroll: true }); }, 450);
   }
  });
+ // Links like #fha and #va open the list already filtered.
+ function fromHash() {
+  var v = { '#fha': 'FHA', '#va': 'VA' }[location.hash.toLowerCase()];
+  if (!v) return;
+  var g = document.querySelector('#amFilters [data-f="loan"]');
+  g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); });
+  state.loan = v;
+  apply();
+  document.getElementById('homes').scrollIntoView();
+ }
+ window.addEventListener('hashchange', fromHash);
  apply();
+ fromHash();
 })();
 
 // ── Calculator ──
